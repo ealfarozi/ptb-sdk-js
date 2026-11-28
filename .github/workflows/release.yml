@@ -1,0 +1,28 @@
+name: release
+# Publishes to npm on a v* tag ONLY when the repository variable PUBLISH_ENABLED is "true".
+# Keep it unset until the package name is approved. Needs secret NPM_TOKEN (granular, publish-only).
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+  id-token: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Tag matches version
+        run: test "v$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME}"
+      - run: npm ci && npm run build && npm pack
+      - run: gh release create "$GITHUB_REF_NAME" *.tgz --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: vars.PUBLISH_ENABLED == 'true'
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
