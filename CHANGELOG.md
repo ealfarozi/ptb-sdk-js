@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Release via npm Trusted Publishing (OIDC) with provenance; no code changes.
+
 ## 0.1.0 (unreleased)
 
 - First version, generated from the PTB Public API contract (OpenAPI 1.0.0, AsyncAPI 1.0.0).
