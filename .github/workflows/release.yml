@@ -1,6 +1,6 @@
 name: release
 # Publishes to npm on a v* tag ONLY when the repository variable PUBLISH_ENABLED is "true".
-# Keep it unset until the package name is approved. Needs secret NPM_TOKEN (granular, publish-only).
+# Auth via npm Trusted Publishing (OIDC): no NPM_TOKEN stored. Needs npm >= 11.5.1.
 on:
   push:
     tags: ["v*"]
@@ -23,6 +23,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - if: vars.PUBLISH_ENABLED == 'true'
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm install -g npm@^11.5.1 && npm publish --access public
