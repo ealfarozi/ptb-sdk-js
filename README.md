@@ -1,11 +1,11 @@
 # PTB SDK for TypeScript / JavaScript
 
+[![npm](https://img.shields.io/npm/v/ptb-sdk)](https://www.npmjs.com/package/ptb-sdk) [![CI](https://github.com/ealfarozi/ptb-sdk-js/actions/workflows/ci.yml/badge.svg)](https://github.com/ealfarozi/ptb-sdk-js/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 SDK resmi **PTB Public API**: data & analitik saham Bursa Efek Indonesia (REST + WebSocket).
 Official TypeScript/JavaScript SDK for the **PTB Public API**: Indonesia Stock Exchange data & analytics (REST + WebSocket).
 
 [Bahasa Indonesia](#bahasa-indonesia) · [English](#english) · Docs: https://developers.papertobillion.com
-
-> Status: 0.1.0, belum dirilis ke npm. / Not yet published to npm.
 
 ---
 
