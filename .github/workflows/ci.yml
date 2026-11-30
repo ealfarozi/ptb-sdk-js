@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [18, 20, 22]
+        node: [22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,6 +37,33 @@ jobs:
         env:
           PTB_MOCK_URL: http://127.0.0.1:4010
       - run: npm run build
+  runtime:
+    # The dev toolchain needs Node 22+, but the published package supports Node 18+.
+    # Build once on 22, then exercise dist/ on the older runtimes.
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start mock server from spec/openapi.json (Prism)
+        run: |
+          npx -y @stoplight/prism-cli@5.14.2 mock -h 127.0.0.1 -p 4010 spec/openapi.json > prism.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null -H "Authorization: Bearer ci" http://127.0.0.1:4010/account && exit 0
+            sleep 2
+          done
+          cat prism.log; exit 1
+      - run: npm ci && npm run build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node test/smoke.mjs
+        env:
+          PTB_MOCK_URL: http://127.0.0.1:4010
   secrets:
     runs-on: ubuntu-latest
     steps:
