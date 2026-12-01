@@ -23,7 +23,6 @@ export class PTB implements Endpoints {
   readonly indices!: Built["indices"];
   readonly stocks!: Built["stocks"];
   readonly brokers!: Built["brokers"];
-  readonly screeners!: Built["screeners"];
   readonly radar!: Built["radar"];
   readonly rankings!: Built["rankings"];
   readonly picks!: Built["picks"];

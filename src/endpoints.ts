@@ -36,10 +36,16 @@ export interface AccountUsageDataItem {
   key_id?: string;
   /** Endpoint/channel */
   path?: string;
+  /** rest|ws */
+  channel?: string;
   /** Kode HTTP */
   status?: number;
   /** Kredit dipotong */
   credits?: number;
+  /** Dari cache */
+  cache_hit?: boolean;
+  /** Durasi (ms) */
+  duration_ms?: number;
   /** Aturan tagihan */
   rule?: string;
 }
@@ -159,57 +165,36 @@ export interface MarketMoversData {
   losers?: Array<Record<string, unknown>>;
 }
 
-export interface MarketBubblesData {
-  code?: string;
-  last?: number;
-  /** Harga acuan jendela */
-  ref?: number;
-  change_pct?: number;
-  value?: number;
-  volume_lots?: number;
-  /** Hanya 1D */
-  freq?: number;
-  vwap?: number;
-  /** Agresi bersih (Rp) */
-  delta_value?: number;
-  aggressive_value?: number;
-  /** Volume relatif */
-  rvol?: number;
+export interface MarketBubblesDataItem {
+  /** Akhir jendela */
   as_of?: string;
-  /** PRE_OPEN|OPEN|BREAK|CLOSED */
+  /** pre_open|open|break|closed */
   phase?: string;
+  window?: string;
+  /** Alasan bila jendela belum punya nilai */
+  unavailable?: string;
 }
 
 export interface MarketNetFlowDataItem {
-  code?: string;
-  /** Nilai beli agresif (Rp) */
-  haka_value?: number;
-  /** Nilai jual agresif (Rp) */
-  haki_value?: number;
-  /** HAKA − HAKI */
-  net_value?: number;
-  /** Nilai lelang */
-  auction_value?: number;
-  /** Jumlah Big Trade beli ≥ p99 */
-  big_buy_count?: number;
-  /** Jumlah Big Trade jual ≥ p99 */
-  big_sell_count?: number;
-  /** Ambang Big Trade p99 (Rp) */
-  p99_value?: number;
-  last?: number;
-  change_pct?: number;
-  last_trade_at?: string;
+  as_of?: string;
+  /** pre_open|open|break|closed */
+  phase?: string;
 }
 
 export interface MarketForeignFlowData {
-  /** Net asing hari ini (Rp) */
+  /** Sesi terakhir di rentang: {date, net_value, net_regular, net_nego} (Rp) */
   today?: Record<string, unknown>;
+  /** {days, net_value}: 5 sesi terakhir */
   weekly?: Record<string, unknown>;
+  /** {days, net_value}: 20 sesi terakhir */
   monthly?: Record<string, unknown>;
-  /** {date, net_value} terbaru dulu */
+  /** {days, net_value}: seluruh rentang */
+  period?: Record<string, unknown>;
+  /** {date, net_value, net_regular, net_nego} terbaru dulu */
   history?: Array<Record<string, unknown>>;
-  /** {code,name,price,change,value} */
+  /** {code, name, price, change_pct, value}: net beli asing RG per saham di rentang */
   top_accumulation?: Array<Record<string, unknown>>;
+  /** Sama, net jual (value positif) */
   top_distribution?: Array<Record<string, unknown>>;
 }
 
@@ -228,8 +213,17 @@ export interface MarketForeignFlowStocksDataItem {
 export interface MarketFlowData {
   /** Σ HAKA − Σ HAKI anggota IHSG (Rp) */
   aggression_net?: number;
-  foreign_today?: number;
+  /** Σ HAKA (Rp) */
+  haka_value?: number;
+  /** Σ HAKI (Rp) */
+  haki_value?: number;
+  /** ihsg|market */
+  universe?: string;
+  /** {date, net_value, net_regular, net_nego} */
+  foreign_today?: Record<string, unknown>;
+  /** 5 sesi */
   foreign_week?: number;
+  /** 20 sesi */
   foreign_month?: number;
   /** 20 hari */
   foreign_history?: Array<Record<string, unknown>>;
@@ -238,24 +232,23 @@ export interface MarketFlowData {
 }
 
 export interface MarketActionData {
+  interval?: string;
   /** {time, ihsg, up, down, unchanged, breadth, aggression_pct} */
   bars?: Array<Record<string, unknown>>;
 }
 
-export interface MarketExtremeResultsData {
-  /** {date, weekday, trading, symbols[]} */
-  days?: Array<Record<string, unknown>>;
-}
-
 export interface MarketPremarketAuctionData {
-  code?: string;
-  /** Harga indikatif */
-  iep?: number;
-  /** Volume indikatif */
-  iev_lots?: number;
-  /** vs prev */
-  change_pct?: number;
-  value?: number;
+  date?: string;
+  /** HH:MM */
+  slot?: string;
+  status?: string;
+  as_of?: string;
+  /** {rank, code, prev, iep, iev_lots, change_pct, value} */
+  highest_iep_gap?: Array<Record<string, unknown>>;
+  /** Sama */
+  lower_iep_gap?: Array<Record<string, unknown>>;
+  /** Sama */
+  largest_auction_value?: Array<Record<string, unknown>>;
 }
 
 export interface MarketScriplessDataItem {
@@ -276,6 +269,15 @@ export interface MarketScriplessTopData {
   code?: string;
   /** Nilai metrik */
   value?: number;
+  /** Tanggal event (frequency: terakhir) */
+  event_date?: string;
+  /** Lot (frequency: total) */
+  new_scripless_lots?: number;
+  /** Hanya metric=frequency */
+  event_count?: number;
+  pct_outstanding?: number;
+  /** Rp */
+  estimated_value?: number;
 }
 
 export interface IndicesData {
@@ -309,8 +311,9 @@ export interface IndicesCodeDataItem {
 export interface IndicesActivityData {
   code?: string;
   last?: number;
+  prev?: number;
   change_pct?: number;
-  /** {time, close} */
+  /** {time, close} per menit */
   intraday?: Array<Record<string, unknown>>;
 }
 
@@ -590,16 +593,6 @@ export interface StocksSymbolBigTradesDataItem {
   percentiles?: Record<string, unknown>;
 }
 
-export interface StocksSymbolBookEventsDataItem {
-  time?: string;
-  kind?: string;
-  side?: string;
-  price?: number;
-  lots_from?: number;
-  lots_to?: number;
-  wall?: boolean;
-}
-
 export interface StocksSymbolVolumeProfileDataItem {
   poc?: number;
   vah?: number;
@@ -667,13 +660,6 @@ export interface StocksSymbolBrokersQuadrantData {
   brokers?: Array<Record<string, unknown>>;
 }
 
-export interface BrokersInventoryDataItem {
-  symbol?: string;
-  broker?: string;
-  /** {date, value} */
-  points?: Array<Record<string, unknown>>;
-}
-
 export interface BrokersCodeActivityDataItem {
   symbol?: string;
   buy_value?: number;
@@ -695,19 +681,6 @@ export interface BrokersCodeStalkerDataItem {
 export interface BrokersCodeQuadrantData {
   /** {symbol, net_value, avg_price, price, distance_pct} */
   symbols?: Array<Record<string, unknown>>;
-}
-
-export interface ScreenersBrokerDataItem {
-  symbol?: string;
-  days?: number;
-  status?: string;
-  best_broker?: string;
-  best_broker_foreign?: boolean;
-  best_broker_relative_value?: number;
-  total_buy?: number;
-  total_sell?: number;
-  total_diff?: number;
-  brokers?: Array<Record<string, unknown>>;
 }
 
 export interface RadarMarketData {
@@ -892,23 +865,28 @@ export interface MarketMoversParams {
 }
 
 export interface MarketBubblesParams {
+  /** Sesi selesai (YYYY-MM-DD, maks 180 hari, hanya window=1D). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis) */
+  date?: string;
   window?: "1s" | "5s" | "10s" | "30s" | "1m" | "3m" | "5m" | "15m" | "30m" | "1H" | "1D" | "5D" | "20D";
-  /** Filter sektor (lihat /reference/sectors) */
-  sector?: string;
-  /** Nilai minimal (Rp) */
-  min_value?: number;
+  /** Daftar kode saham dipisah koma */
+  symbols?: string;
+  sort?: "value" | "change_pct" | "delta_value" | "delta_pct" | "rvol" | "symbol";
+  /** Arah urutan */
+  order?: "asc" | "desc";
   /** Baris per halaman */
   limit?: number;
+  /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
+  cursor?: string;
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string;
 }
 
 export interface MarketNetFlowParams {
-  /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
+  /** Sesi selesai (YYYY-MM-DD, maks 180 hari). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis) */
   date?: string;
   /** Daftar kode saham dipisah koma */
   symbols?: string;
-  sort?: "net" | "haka" | "haki" | "big_net" | "value" | "change_pct";
+  sort?: "net_value" | "buy_value" | "sell_value" | "big_buy" | "big_sell" | "change_pct" | "symbol";
   /** Arah urutan */
   order?: "asc" | "desc";
   /** Baris per halaman */
@@ -920,7 +898,7 @@ export interface MarketNetFlowParams {
 }
 
 export interface MarketForeignFlowParams {
-  /** Awal rentang (YYYY-MM-DD, inklusif) */
+  /** Awal rentang (YYYY-MM-DD, inklusif). Default: 30 hari sebelum `to` */
   from?: string;
   /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
   to?: string;
@@ -939,6 +917,8 @@ export interface MarketForeignFlowStocksParams {
   sort?: "net" | "buy" | "sell";
   /** Arah urutan */
   order?: "asc" | "desc";
+  /** Papan: RG (reguler, default), NG (negosiasi), ALL = RG + NG (sama dengan net harian di web) */
+  board?: "RG" | "NG" | "ALL";
   /** Baris per halaman */
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
@@ -958,13 +938,6 @@ export interface MarketActionParams {
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
   interval?: "1m" | "5m" | "15m";
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string;
-}
-
-export interface MarketExtremeResultsParams {
-  /** YYYY-MM, default bulan ini */
-  month?: string;
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string;
 }
@@ -1178,6 +1151,8 @@ export interface StocksSymbolForeignFlowParams {
   to?: string;
   /** Periode relatif; diabaikan bila from/to diisi */
   period?: "1d" | "5d" | "1m" | "3m" | "6m" | "ytd" | "1y";
+  /** Papan: RG (reguler, default), NG (negosiasi), ALL = RG + NG (sama dengan net harian di web) */
+  board?: "RG" | "NG" | "ALL";
   /** Baris per halaman */
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
@@ -1354,18 +1329,10 @@ export interface StocksSymbolBigTradesParams {
 export interface StocksSymbolBookEventsParams {
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
+  /** Persentil ukuran wall */
   percentile?: 80 | 90 | 95 | 99;
   /** % penurunan minimal */
   min_drop?: 30 | 50 | 70;
-  side?: "all" | "bid" | "ask";
-  /** Jam mulai dalam sesi, WIB (HH:MM[:SS]) */
-  from_time?: string;
-  /** Jam akhir dalam sesi, WIB (HH:MM[:SS]) */
-  to_time?: string;
-  /** Baris per halaman */
-  limit?: number;
-  /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
-  cursor?: string;
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string;
 }
@@ -1432,6 +1399,8 @@ export interface StocksSymbolBrokersSummaryParams {
   /** Jumlah broker per sisi (0 = semua) */
   top?: number;
   group_by?: "broker" | "date";
+  /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
+  board?: "RG";
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string;
 }
@@ -1446,6 +1415,8 @@ export interface StocksSymbolBrokersNetPositionParams {
   /** Dipisah koma */
   brokers?: string;
   group?: "all" | "shark" | "retail";
+  /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
+  board?: "RG";
   /** Baris per halaman */
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
@@ -1464,6 +1435,8 @@ export interface StocksSymbolBrokersFlowParams {
   /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
   to?: string;
   top?: number;
+  /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
+  board?: "RG";
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string;
 }
@@ -1480,6 +1453,8 @@ export interface StocksSymbolBrokersInventoryParams {
   top?: number;
   /** Paksa broker tertentu, dipisah koma */
   brokers?: string;
+  /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
+  board?: "RG";
   /** Baris per halaman */
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
@@ -1492,23 +1467,8 @@ export interface StocksSymbolBrokersQuadrantParams {
   period?: "1d" | "5d" | "1m" | "3m" | "6m";
   who?: "all" | "shark" | "retail";
   top?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string;
-}
-
-export interface BrokersInventoryParams {
-  /** Awal rentang (YYYY-MM-DD, inklusif) */
-  from?: string;
-  /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
-  to?: string;
-  /** Daftar kode saham dipisah koma */
-  symbols?: string;
-  /** Dipisah koma */
-  brokers?: string;
-  /** Baris per halaman */
-  limit?: number;
-  /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
-  cursor?: string;
+  /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
+  board?: "RG";
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string;
 }
@@ -1522,6 +1482,8 @@ export interface BrokersCodeActivityParams {
   sort?: "net" | "buy" | "sell" | "value";
   /** Arah urutan */
   order?: "asc" | "desc";
+  /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
+  board?: "RG";
   /** Baris per halaman */
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
@@ -1541,6 +1503,8 @@ export interface BrokersCodeStalkerParams {
   symbol?: string;
   /** Net (true) atau total beli+jual */
   use_net?: boolean;
+  /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
+  board?: "RG";
   /** Baris per halaman */
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
@@ -1552,30 +1516,8 @@ export interface BrokersCodeStalkerParams {
 export interface BrokersCodeQuadrantParams {
   period?: "1d" | "5d" | "1m" | "3m" | "6m";
   top?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string;
-}
-
-export interface ScreenersBrokerParams {
-  /** Awal rentang (YYYY-MM-DD, inklusif) */
-  from?: string;
-  /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
-  to?: string;
-  /** Menimpa from/to */
-  range?: "1M" | "3M" | "6M" | "YTD";
-  /** Hanya daftar extreme */
-  extreme_only?: boolean;
-  /** Filter broker terbaik */
-  broker?: string;
-  /** Cari kode saham/broker */
-  q?: string;
-  sort?: "diff_value" | "relative_value" | "symbol";
-  /** Arah urutan */
-  order?: "asc" | "desc";
-  /** Baris per halaman */
-  limit?: number;
-  /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
-  cursor?: string;
+  /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
+  board?: "RG";
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string;
 }
@@ -1820,8 +1762,13 @@ export class MarketAPI {
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
-  bubbles(params: MarketBubblesParams = {}, options: RequestOptions = {}): Promise<PTBResponse<MarketBubblesData>> {
-    return this.t.request<MarketBubblesData>("GET", `/market/bubbles`, params as unknown as Record<string, unknown>, undefined, options);
+  bubbles(params: MarketBubblesParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<MarketBubblesDataItem>>> {
+    return this.t.request<Array<MarketBubblesDataItem>>("GET", `/market/bubbles`, params as unknown as Record<string, unknown>, undefined, options);
+  }
+
+  /** Iterate every row of `bubbles` across all pages (1 Kredit per page). */
+  bubblesIter(params: Omit<MarketBubblesParams, "cursor"> = {}, options: RequestOptions = {}): AsyncGenerator<MarketBubblesDataItem> {
+    return this.t.paginate<MarketBubblesDataItem>(`/market/bubbles`, params as unknown as Record<string, unknown>, options);
   }
 
   /**
@@ -1841,6 +1788,8 @@ export class MarketAPI {
   /**
    * GET /market/foreign-flow — Aliran asing seluruh pasar
    *
+   * Net asing = beli asing − jual asing, papan reguler + nego (`meta.board` = ALL), dengan rincian `net_regular` dan `net_nego` (sama dengan menu stalker di web). Rentang maks 100 hari.
+   *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   foreignFlow(params: MarketForeignFlowParams = {}, options: RequestOptions = {}): Promise<PTBResponse<MarketForeignFlowData>> {
@@ -1849,6 +1798,8 @@ export class MarketAPI {
 
   /**
    * GET /market/foreign-flow/stocks — Net asing per saham (semua saham)
+   *
+   * Default papan reguler (RG). `board=ALL` menjumlah RG + NG, sehingga total semua baris sama dengan net asing harian di web.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -1864,6 +1815,8 @@ export class MarketAPI {
   /**
    * GET /market/flow — Market Flow: net agresi & net asing hari ini
    *
+   * Agresi dari IHSG flow sesi tersimpan (null bila belum ada); net asing RG + NG.
+   *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   flow(params: MarketFlowParams = {}, options: RequestOptions = {}): Promise<PTBResponse<MarketFlowData>> {
@@ -1873,19 +1826,12 @@ export class MarketAPI {
   /**
    * GET /market/action — Market Action: IHSG, breadth, tekanan
    *
+   * Level IHSG dan breadth dari bar menit indeks; aggression_pct = (HAKA − HAKI) / (HAKA + HAKI) × 100 per bar (null bila belum ada).
+   *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   action(params: MarketActionParams = {}, options: RequestOptions = {}): Promise<PTBResponse<MarketActionData>> {
     return this.t.request<MarketActionData>("GET", `/market/action`, params as unknown as Record<string, unknown>, undefined, options);
-  }
-
-  /**
-   * GET /market/extreme-results — Kalender extreme results
-   *
-   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
-   */
-  extremeResults(params: MarketExtremeResultsParams = {}, options: RequestOptions = {}): Promise<PTBResponse<MarketExtremeResultsData>> {
-    return this.t.request<MarketExtremeResultsData>("GET", `/market/extreme-results`, params as unknown as Record<string, unknown>, undefined, options);
   }
 
   /**
@@ -1950,6 +1896,8 @@ export class IndicesAPI {
 
   /**
    * GET /indices/activity — Beberapa indeks sekaligus
+   *
+   * Maks 20 kode; kode tanpa data dilewati.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -2084,6 +2032,8 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/foreign-flow — Aliran asing satu saham
    *
+   * Default papan reguler (RG). `board=ALL` = RG + NG per tanggal (close dari RG).
+   *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   foreignFlow(symbol: string, params: StocksSymbolForeignFlowParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<StocksSymbolForeignFlowDataItem>>> {
@@ -2215,15 +2165,10 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/book-events — Book events (wall ditarik, absorption)
    *
-   * **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar (min 5). Sesi selesai: 1 kredit per halaman
+   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
-  bookEvents(symbol: string, params: StocksSymbolBookEventsParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<StocksSymbolBookEventsDataItem>>> {
-    return this.t.request<Array<StocksSymbolBookEventsDataItem>>("GET", `/stocks/${encodeURIComponent(symbol)}/book-events`, params as unknown as Record<string, unknown>, undefined, options);
-  }
-
-  /** Iterate every row of `bookEvents` across all pages (1 Kredit per page). */
-  bookEventsIter(symbol: string, params: Omit<StocksSymbolBookEventsParams, "cursor"> = {}, options: RequestOptions = {}): AsyncGenerator<StocksSymbolBookEventsDataItem> {
-    return this.t.paginate<StocksSymbolBookEventsDataItem>(`/stocks/${encodeURIComponent(symbol)}/book-events`, params as unknown as Record<string, unknown>, options);
+  bookEvents(symbol: string, params: StocksSymbolBookEventsParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Record<string, unknown>>> {
+    return this.t.request<Record<string, unknown>>("GET", `/stocks/${encodeURIComponent(symbol)}/book-events`, params as unknown as Record<string, unknown>, undefined, options);
   }
 
   /**
@@ -2266,7 +2211,7 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/brokers/summary — Broker summary
    *
-   * Hanya sesi yang sudah selesai (kode broker tidak dibuka saat sesi berjalan). Rentang maks 366 hari.
+   * Hanya sesi yang sudah selesai (kode broker tidak dibuka saat sesi berjalan). Rentang maks 366 hari. Hanya papan reguler (RG), lihat `meta.board`.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -2276,6 +2221,8 @@ export class StocksAPI {
 
   /**
    * GET /stocks/{symbol}/brokers/net-position — Posisi bersih broker per hari
+   *
+   * Hanya papan reguler (RG), lihat `meta.board`.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -2291,6 +2238,8 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/brokers/flow — Broker Flow: net per broker, fase, asing vs lokal
    *
+   * Hanya papan reguler (RG), lihat `meta.board`.
+   *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   brokersFlow(symbol: string, params: StocksSymbolBrokersFlowParams = {}, options: RequestOptions = {}): Promise<PTBResponse<StocksSymbolBrokersFlowData>> {
@@ -2299,6 +2248,8 @@ export class StocksAPI {
 
   /**
    * GET /stocks/{symbol}/brokers/inventory — Inventori kumulatif broker (Stalker Inventori)
+   *
+   * Hanya papan reguler (RG), lihat `meta.board`.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -2313,6 +2264,8 @@ export class StocksAPI {
 
   /**
    * GET /stocks/{symbol}/brokers/quadrant — Stock Quadrant: posisi tiap broker vs harga
+   *
+   * Hanya papan reguler (RG), lihat `meta.board`.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -2351,23 +2304,9 @@ export class BrokersAPI {
   constructor(private readonly t: Transport) {}
 
   /**
-   * GET /brokers/inventory — Inventori broker × saham (chart)
-   *
-   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
-   */
-  inventory(params: BrokersInventoryParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<BrokersInventoryDataItem>>> {
-    return this.t.request<Array<BrokersInventoryDataItem>>("GET", `/brokers/inventory`, params as unknown as Record<string, unknown>, undefined, options);
-  }
-
-  /** Iterate every row of `inventory` across all pages (1 Kredit per page). */
-  inventoryIter(params: Omit<BrokersInventoryParams, "cursor"> = {}, options: RequestOptions = {}): AsyncGenerator<BrokersInventoryDataItem> {
-    return this.t.paginate<BrokersInventoryDataItem>(`/brokers/inventory`, params as unknown as Record<string, unknown>, options);
-  }
-
-  /**
    * GET /brokers/{code}/activity — Saham yang dibeli/dijual satu broker
    *
-   * Rentang maks 100 hari.
+   * Rentang maks 100 hari. Hanya papan reguler (RG), lihat `meta.board`.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -2383,6 +2322,8 @@ export class BrokersAPI {
   /**
    * GET /brokers/{code}/stalker — Broker Stalker: jejak satu broker
    *
+   * Hanya papan reguler (RG), lihat `meta.board`.
+   *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   stalker(code: string, params: BrokersCodeStalkerParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<BrokersCodeStalkerDataItem>>> {
@@ -2397,29 +2338,12 @@ export class BrokersAPI {
   /**
    * GET /brokers/{code}/quadrant — Broker Quadrant: posisi satu broker di banyak saham
    *
+   * Hanya papan reguler (RG), lihat `meta.board`.
+   *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   quadrant(code: string, params: BrokersCodeQuadrantParams = {}, options: RequestOptions = {}): Promise<PTBResponse<BrokersCodeQuadrantData>> {
     return this.t.request<BrokersCodeQuadrantData>("GET", `/brokers/${encodeURIComponent(code)}/quadrant`, params as unknown as Record<string, unknown>, undefined, options);
-  }
-}
-
-/** Endpoints under `/screeners`. */
-export class ScreenersAPI {
-  constructor(private readonly t: Transport) {}
-
-  /**
-   * GET /screeners/broker — Broker Screener (shark)
-   *
-   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
-   */
-  broker(params: ScreenersBrokerParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<ScreenersBrokerDataItem>>> {
-    return this.t.request<Array<ScreenersBrokerDataItem>>("GET", `/screeners/broker`, params as unknown as Record<string, unknown>, undefined, options);
-  }
-
-  /** Iterate every row of `broker` across all pages (1 Kredit per page). */
-  brokerIter(params: Omit<ScreenersBrokerParams, "cursor"> = {}, options: RequestOptions = {}): AsyncGenerator<ScreenersBrokerDataItem> {
-    return this.t.paginate<ScreenersBrokerDataItem>(`/screeners/broker`, params as unknown as Record<string, unknown>, options);
   }
 }
 
@@ -2515,7 +2439,6 @@ export interface Endpoints {
   readonly indices: IndicesAPI;
   readonly stocks: StocksAPI;
   readonly brokers: BrokersAPI;
-  readonly screeners: ScreenersAPI;
   readonly radar: RadarAPI;
   readonly rankings: RankingsAPI;
   readonly picks: PicksAPI;
@@ -2532,7 +2455,6 @@ export function buildEndpoints(t: Transport) {
     indices: new IndicesAPI(t),
     stocks: new StocksAPI(t),
     brokers: new BrokersAPI(t),
-    screeners: new ScreenersAPI(t),
     radar: new RadarAPI(t),
     rankings: new RankingsAPI(t),
     picks: new PicksAPI(t),
@@ -2562,7 +2484,6 @@ export const OPERATIONS: Record<string, string> = {
   "GET /market/foreign-flow/stocks": "market.foreignFlowStocks",
   "GET /market/flow": "market.flow",
   "GET /market/action": "market.action",
-  "GET /market/extreme-results": "market.extremeResults",
   "GET /market/premarket-auction": "market.premarketAuction",
   "GET /market/scripless": "market.scripless",
   "GET /market/scripless/top": "market.scriplessTop",
@@ -2601,11 +2522,9 @@ export const OPERATIONS: Record<string, string> = {
   "GET /stocks/{symbol}/brokers/flow": "stocks.brokersFlow",
   "GET /stocks/{symbol}/brokers/inventory": "stocks.brokersInventory",
   "GET /stocks/{symbol}/brokers/quadrant": "stocks.brokersQuadrant",
-  "GET /brokers/inventory": "brokers.inventory",
   "GET /brokers/{code}/activity": "brokers.activity",
   "GET /brokers/{code}/stalker": "brokers.stalker",
   "GET /brokers/{code}/quadrant": "brokers.quadrant",
-  "GET /screeners/broker": "screeners.broker",
   "GET /radar/market": "radar.market",
   "GET /radar/anomaly": "radar.anomaly",
   "GET /rankings/trade-flow": "rankings.tradeFlow",

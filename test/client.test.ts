@@ -209,7 +209,7 @@ describe("PTB client", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("covers all 71 operations", () => {
-    expect(Object.keys(OPERATIONS)).toHaveLength(71);
+  it("covers all 68 operations", () => {
+    expect(Object.keys(OPERATIONS)).toHaveLength(68);
   });
 });

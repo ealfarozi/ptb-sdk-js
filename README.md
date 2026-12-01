@@ -48,7 +48,7 @@ console.log(q.billing.headerCharged, q.billing.headerRemaining); // header X-PTB
 | `GET /compare` | `ptb.compare({ symbols: "BBCA,BBRI" })` |
 | `POST /batch` | `ptb.batch({...})` |
 
-Peta lengkap 71 operasi ada di `OPERATIONS`. Setiap method punya tipe `...Params` dan tipe `data` sendiri, misalnya `StocksSymbolTradesDataItem`.
+Peta lengkap 68 operasi ada di `OPERATIONS`. Setiap method punya tipe `...Params` dan tipe `data` sendiri, misalnya `StocksSymbolTradesDataItem`.
 
 ### Paging
 
@@ -129,7 +129,7 @@ console.log(q.data?.last, q.billing.credits_charged, q.billing.balance_after);
 
 ### Features
 
-- **Every `/v1` endpoint** as a typed method (`ptb.stocks.*`, `ptb.market.*`, ...), with generated `...Params` and response types. `OPERATIONS` maps all 71 operations.
+- **Every `/v1` endpoint** as a typed method (`ptb.stocks.*`, `ptb.market.*`, ...), with generated `...Params` and response types. `OPERATIONS` maps all 68 operations.
 - **Paging:** `*Iter` async generators follow `meta.next_cursor` (1,000 rows and 1 Kredit per page).
 - **Credits:** `r.billing` exposes the `billing` block plus `headerCharged`/`headerRemaining`. `r.rateLimit` is also available.
 - **ETag:** `{ ifNoneMatch: r.etag }`. A 304 sets `notModified: true` and costs 0 Kredit.
