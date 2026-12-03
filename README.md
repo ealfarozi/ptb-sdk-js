@@ -90,6 +90,7 @@ import { Stream } from "ptb-sdk";
 
 const s = new Stream();
 s.subscribe("trades", ["BBCA", "BBRI"]);
+s.subscribe("trades", ["TLKM"], { backlog: 1000 }); // data awal: hanya 1.000 trade terakhir
 s.subscribe("orderflow", ["BBCA"], { tf: "1m" });
 for await (const m of s) {
   if (m.type === "event") console.log(m.symbol, m.seq, m.data);
