@@ -33,7 +33,7 @@ beforeEach(async () => {
               data: { price: 9850 },
             }),
           );
-        if (conn === 1 && m.channel === "trades") setTimeout(() => ws.terminate(), 20);
+        if (conn === 1 && (m.channel === "trades" || m.channel === "orderflow")) setTimeout(() => ws.terminate(), 20);
       } else if (m.op === "resume") {
         ws.send(JSON.stringify({ type: "event", channel: m.channel, symbol: m.symbol, seq: m.from_seq + 1, data: {} }));
         ws.send(JSON.stringify({ type: "error", error: { code: "insufficient_credits", message: "top up" } }));
@@ -65,6 +65,27 @@ describe("Stream", () => {
         .map((m: any) => m.seq)
         .slice(0, 3),
     ).toEqual([1, 2, 3]);
+  });
+
+  it("resumes only trades after reconnect; other channels are re-subscribed", async () => {
+    const s = new Stream({ apiKey: "ptbk_test_dummy", url, backoffBaseMs: 10 });
+    s.subscribe("orderflow", ["TLKM"]);
+    let events = 0;
+    for await (const m of s) {
+      if (m.type === "event" && ++events >= 4) break;
+    }
+    s.close();
+    expect(conns).toBe(2);
+    expect(s.lastSeq.get("orderflow:TLKM")).toBeDefined();
+    expect(ops.some(([, m]) => m.op === "resume")).toBe(false);
+    const second = ops.filter(([c]) => c === 2).map(([, m]) => m);
+    expect(second[0]).toEqual({ op: "subscribe", channel: "orderflow", symbols: ["TLKM"] });
+  });
+
+  it("rejects explicit resume for non-trades channels", () => {
+    const s = new Stream({ apiKey: "ptbk_test_dummy", url });
+    expect(() => s.resume("orderflow", "TLKM", 5)).toThrow();
+    s.close();
   });
 
   it("sends ping when idle and supports unsubscribe", async () => {

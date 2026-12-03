@@ -17,16 +17,8 @@ export const CHANNELS = [
   "picks",
 ] as const;
 export type Channel = (typeof CHANNELS)[number];
-const RESUMABLE = new Set<string>([
-  "trades",
-  "orderflow",
-  "bigtrades",
-  "bookevents",
-  "orderbook",
-  "heatmap",
-  "quote",
-  "index",
-]);
+/** The server accepts `op: resume` only for `trades` (it answers `invalid_resume` for any other channel). */
+const RESUMABLE = new Set<string>(["trades"]);
 
 export interface StreamEvent<D = Record<string, unknown>> {
   type: "event";
@@ -70,7 +62,8 @@ function env(name: string): string | undefined {
 }
 
 /**
- * WebSocket client for `/v1/stream` with automatic reconnect and `resume` from the last `seq`.
+ * WebSocket client for `/v1/stream` with automatic reconnect. After a reconnect every channel is
+ * re-subscribed; `trades` (the only resumable channel) is first resumed from the last `seq`.
  *
  * ```ts
  * const s = new Stream();
@@ -150,8 +143,12 @@ export class Stream implements AsyncIterable<StreamMessage> {
     this.send(this.op("unsubscribe", channel, up, opts.tf, {}));
   }
 
-  /** Explicitly resume one symbol from `fromSeq` (normally automatic after reconnect). */
+  /**
+   * Explicitly resume one `trades` symbol from `fromSeq` (normally automatic after reconnect).
+   * Only `trades` can be resumed; other channels throw.
+   */
   resume(channel: Channel | string, symbol: string, fromSeq: number): void {
+    if (!RESUMABLE.has(channel)) throw new Error(`resume is only supported for channel "trades", not "${channel}"`);
     this.lastSeq.set(`${channel}:${symbol.toUpperCase()}`, fromSeq);
     this.send({ op: "resume", channel, symbol: symbol.toUpperCase(), from_seq: fromSeq });
     this.ensure();
@@ -226,7 +223,7 @@ export class Stream implements AsyncIterable<StreamMessage> {
     this.ws = ws;
     ws.on("open", () => {
       this.connects++;
-      // Same order as the official guide: resume what we already saw, then subscribe everything.
+      // Same order as the official guide: resume trades we already saw, then subscribe everything.
       for (const s of this.subs.values()) {
         for (const sym of [...s.symbols].sort()) {
           const seq = this.lastSeq.get(`${s.channel}:${sym}`);

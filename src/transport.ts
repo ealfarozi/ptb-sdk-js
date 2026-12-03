@@ -117,7 +117,7 @@ export class Transport {
     return h;
   }
 
-  /** Raw fetch with auth, no retries or parsing (e.g. `format: "csv"`). */
+  /** Raw fetch with auth, no retries or parsing. */
   async raw(
     method: string,
     path: string,
@@ -206,9 +206,15 @@ export class Transport {
     if (!isObj) return { ...base, data: body as T, meta: {}, notModified: false };
     const b = body as { data?: T; meta?: Record<string, unknown>; billing?: Billing; request_id?: string };
     Object.assign(billing, b.billing ?? {});
+    // POST /batch answers {status, results, billing} without a "data" envelope: expose the rest as data.
+    let data: unknown = b.data ?? null;
+    if (!("data" in b)) {
+      const { billing: _b, meta: _m, request_id: _r, ...rest } = body as Record<string, unknown>;
+      data = Object.keys(rest).length ? rest : null;
+    }
     return {
       ...base,
-      data: (b.data ?? null) as T | null,
+      data: data as T | null,
       meta: b.meta ?? {},
       requestId: b.request_id ?? base.requestId,
       notModified: false,

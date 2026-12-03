@@ -33,7 +33,8 @@ describe.skipIf(!MOCK)("contract vs Prism mock", () => {
     const r = await fn.apply(target, args);
     expect(r.status).toBe(200);
     expect(r.data).not.toBeNull();
-    expect(r.billing.credits_charged).toBeDefined();
+    // /quota/estimate is free and carries no billing block; the credit header is always present.
+    expect(r.billing.credits_charged ?? r.billing.headerCharged).toBeDefined();
     expect(r.billing.headerCharged).toBeDefined();
   });
 

@@ -209,7 +209,21 @@ describe("PTB client", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("covers all 68 operations", () => {
-    expect(Object.keys(OPERATIONS)).toHaveLength(68);
+  it("batch exposes status and results without a data envelope", async () => {
+    const body = {
+      status: "ok",
+      results: [{ id: "a", status: 200 }],
+      billing: { credits_charged: 1, balance_after: 9 },
+    };
+    const { c } = client(
+      () => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } }),
+    );
+    const r = await c.batch({ items: [{ id: "a", path: "/stocks/BBCA/quote" }] });
+    expect(r.data).toEqual({ status: "ok", results: [{ id: "a", status: 200 }] });
+    expect(r.billing.credits_charged).toBe(1);
+  });
+
+  it("covers all 69 operations", () => {
+    expect(Object.keys(OPERATIONS)).toHaveLength(69);
   });
 });

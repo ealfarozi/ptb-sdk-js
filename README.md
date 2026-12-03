@@ -48,7 +48,7 @@ console.log(q.billing.headerCharged, q.billing.headerRemaining); // header X-PTB
 | `GET /compare` | `ptb.compare({ symbols: "BBCA,BBRI" })` |
 | `POST /batch` | `ptb.batch({...})` |
 
-Peta lengkap 68 operasi ada di `OPERATIONS`. Setiap method punya tipe `...Params` dan tipe `data` sendiri, misalnya `StocksSymbolTradesDataItem`.
+Peta lengkap 69 operasi ada di `OPERATIONS`. Setiap method punya tipe `...Params` dan tipe `data` sendiri, misalnya `StocksSymbolTradesDataItem`.
 
 ### Paging
 
@@ -57,6 +57,8 @@ for await (const t of ptb.stocks.tradesIter("BBCA", { date: "2026-11-26" })) {
   // mengikuti meta.next_cursor, 1.000 baris (1 Kredit) per halaman
 }
 ```
+
+Biaya 1 Kredit per halaman berlaku kecuali untuk data trade sesi hari ini (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`): ditagih 5 Kredit per 1.000 trade yang belum dibayar (minimal 5 per request), dan trade yang sudah dibayar dipakai bersama per akun + saham + hari.
 
 ### Kredit, ETag, dan 304
 
@@ -97,11 +99,11 @@ for await (const m of s) {
 }
 ```
 
-Kalau koneksi putus, SDK menyambung ulang dengan backoff, mengirim `resume` dari `seq` terakhir, lalu `subscribe` lagi. `ping` dikirim saat koneksi diam. Selain `for await`, bisa juga memakai callback `s.on(msg => ...)`.
+Kalau koneksi putus, SDK menyambung ulang dengan backoff lalu `subscribe` lagi ke semua channel. Hanya channel `trades` yang di-`resume` dari `seq` terakhir per saham (trade yang dikirim ulang ditagih 5 Kredit per 1.000); channel lain cukup di-subscribe ulang dan melanjutkan dari data live. `ping` dikirim saat koneksi diam. Selain `for await`, bisa juga memakai callback `s.on(msg => ...)`.
 
 ### Lain-lain
 
-- `ptb.raw("GET", "/market/eod", { format: "csv" })` mengembalikan `Response` mentah.
+- `ptb.raw("GET", "/market/eod", { date: "2026-11-26" })` mengembalikan `Response` mentah (tanpa parsing dan retry).
 - `ptb.request("GET", "/path-baru")` memanggil endpoint yang belum ada di SDK.
 - Opsi klien: `apiKey`, `baseUrl`, `timeoutMs`, `maxRetries`, `backoffBaseMs`, `backoffMaxMs`, `fetch`, `headers`. Env `PTB_BASE_URL` dan `PTB_STREAM_URL` juga dibaca.
 
@@ -130,14 +132,14 @@ console.log(q.data?.last, q.billing.credits_charged, q.billing.balance_after);
 
 ### Features
 
-- **Every `/v1` endpoint** as a typed method (`ptb.stocks.*`, `ptb.market.*`, ...), with generated `...Params` and response types. `OPERATIONS` maps all 68 operations.
-- **Paging:** `*Iter` async generators follow `meta.next_cursor` (1,000 rows and 1 Kredit per page).
+- **Every `/v1` endpoint** as a typed method (`ptb.stocks.*`, `ptb.market.*`, ...), with generated `...Params` and response types. `OPERATIONS` maps all 69 operations.
+- **Paging:** `*Iter` async generators follow `meta.next_cursor` (1,000 rows and 1 Kredit per page). Exception: today's trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`) is billed 5 Kredit per 1,000 not-yet-paid trades (minimum 5 per request), shared per account + symbol + day.
 - **Credits:** `r.billing` exposes the `billing` block plus `headerCharged`/`headerRemaining`. `r.rateLimit` is also available.
 - **ETag:** `{ ifNoneMatch: r.etag }`. A 304 sets `notModified: true` and costs 0 Kredit.
 - **Retries:** 429, 5xx, 202, and network errors use exponential backoff with jitter. `Retry-After` is honoured.
 - **Idempotency:** automatic `Idempotency-Key` on every `POST`, stable across retries.
 - **Typed errors** for every catalog code (`InsufficientCreditsError`, `RateLimitedError`, ...).
-- **WebSocket:** `Stream` supports subscribe/unsubscribe/resume, auto-reconnect, resume from the last `seq`, and idle ping. Read it with `for await` or `on()`.
+- **WebSocket:** `Stream` supports subscribe/unsubscribe/resume, auto-reconnect, and idle ping. Only `trades` is resumed from the last `seq` per symbol (resent trades cost 5 Kredit per 1,000); other channels are simply re-subscribed. Read it with `for await` or `on()`.
 
 See [`examples/`](examples).
 

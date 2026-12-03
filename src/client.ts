@@ -45,7 +45,7 @@ export class PTB implements Endpoints {
     return this.transport.request<T>(method, path, params, body, options);
   }
 
-  /** Unparsed fetch Response, e.g. for `format: "csv"`. No retries. */
+  /** Unparsed fetch Response (no JSON parsing). No retries. */
   raw(method: string, path: string, params?: Record<string, unknown>, options?: RequestOptions): Promise<Response> {
     return this.transport.raw(method, path, params, options);
   }
