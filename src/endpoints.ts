@@ -3254,7 +3254,7 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/book-events — Book events (wall ditarik, absorption)
    *
-   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+   * **Kredit:** Sesi hari ini: aturan Order Flow, 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu (min 5). Sesi selesai: 1 kredit per halaman
    */
   bookEvents(symbol: string, params: StocksSymbolBookEventsParams = {}, options: RequestOptions = {}): Promise<PTBResponse<StocksSymbolBookEventsData>> {
     return this.t.request<StocksSymbolBookEventsData>("GET", `/stocks/${encodeURIComponent(symbol)}/book-events`, params as unknown as Record<string, unknown>, undefined, options);
@@ -3283,7 +3283,7 @@ export class StocksAPI {
    *
    * Hanya sesi yang sudah selesai (isi `date`); maks 1.000 kolom per halaman, lanjutkan dengan `cursor`. Heatmap sesi berjalan: WebSocket channel `heatmap`.
    *
-   * **Kredit:** Hanya sesi yang sudah selesai: 1 kredit per halaman (maks 1.000 kolom). Sesi berjalan (date kosong atau hari ini) ditolak 400 use_stream; pakai WebSocket channel heatmap
+   * **Kredit:** Hanya sesi yang sudah selesai: 1 kredit per halaman (maks 1.000 kolom, lanjut dengan cursor). Sesi berjalan (date kosong atau hari ini) ditolak 400 use_stream; pakai WebSocket channel heatmap
    */
   heatmap(symbol: string, params: StocksSymbolHeatmapParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<StocksSymbolHeatmapDataItem>>> {
     return this.t.request<Array<StocksSymbolHeatmapDataItem>>("GET", `/stocks/${encodeURIComponent(symbol)}/heatmap`, params as unknown as Record<string, unknown>, undefined, options);
@@ -3492,7 +3492,7 @@ export class PicksAPI {
   /**
    * GET /picks/today — Picks hari ini
    *
-   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+   * **Kredit:** Gratis untuk member Prime aktif; akun lain 1 kredit per hit (daftar: per halaman)
    */
   today(params: PicksTodayParams = {}, options: RequestOptions = {}): Promise<PTBResponse<PicksTodayData>> {
     return this.t.request<PicksTodayData>("GET", `/picks/today`, params as unknown as Record<string, unknown>, undefined, options);
@@ -3501,7 +3501,7 @@ export class PicksAPI {
   /**
    * GET /picks/history — Riwayat picks
    *
-   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+   * **Kredit:** Gratis untuk member Prime aktif; akun lain 1 kredit per hit (daftar: per halaman)
    */
   history(params: PicksHistoryParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<PicksHistoryDataItem>>> {
     return this.t.request<Array<PicksHistoryDataItem>>("GET", `/picks/history`, params as unknown as Record<string, unknown>, undefined, options);
@@ -3515,7 +3515,7 @@ export class PicksAPI {
   /**
    * GET /picks/stats — Statistik picks
    *
-   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+   * **Kredit:** Gratis untuk member Prime aktif; akun lain 1 kredit per hit (daftar: per halaman)
    */
   stats(params: PicksStatsParams = {}, options: RequestOptions = {}): Promise<PTBResponse<PicksStatsData>> {
     return this.t.request<PicksStatsData>("GET", `/picks/stats`, params as unknown as Record<string, unknown>, undefined, options);
