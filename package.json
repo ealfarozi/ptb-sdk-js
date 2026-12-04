@@ -56,11 +56,11 @@
     "ws": "^8.18.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "1.9.4",
-    "@types/node": "^22.10.0",
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "^26.6.11",
     "@types/ws": "^8.5.13",
     "tsup": "^9.0.0",
-    "typescript": "^5.7.2",
+    "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
   }
