@@ -1869,6 +1869,8 @@ export interface QuotaEstimateParams {
 }
 
 export interface MeWatchlistParams {
+  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
+  fields?: string;
 }
 
 export interface ReferenceStocksParams {
@@ -1884,17 +1886,25 @@ export interface ReferenceStocksParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
+  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
+  fields?: string;
 }
 
 export interface ReferenceBrokersParams {
   /** Filter jenis broker: all, foreign (asing), local (lokal) */
   type?: "all" | "foreign" | "local";
+  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
+  fields?: string;
 }
 
 export interface ReferenceIndicesParams {
+  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
+  fields?: string;
 }
 
 export interface ReferenceSectorsParams {
+  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
+  fields?: string;
 }
 
 export interface ReferenceCalendarParams {
@@ -1902,6 +1912,8 @@ export interface ReferenceCalendarParams {
   from?: string;
   /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
   to?: string;
+  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
+  fields?: string;
 }
 
 export interface MarketEodParams {
@@ -2409,6 +2421,10 @@ export interface StocksSymbolBookEventsParams {
   percentile?: 80 | 90 | 95 | 99;
   /** % penurunan minimal */
   min_drop?: 30 | 50 | 70;
+  /** Baris per halaman */
+  limit?: number;
+  /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
+  cursor?: string;
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string;
 }
@@ -2448,6 +2464,10 @@ export interface StocksSymbolHeatmapParams {
   to_time?: string;
   /** Level per sisi */
   depth?: number;
+  /** Baris per halaman */
+  limit?: number;
+  /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
+  cursor?: string;
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string;
 }
@@ -2751,7 +2771,7 @@ export class MeAPI {
    *
    * Hanya watchlist milik pemilik key. Tidak ada cara membaca watchlist akun lain.
    *
-   * **Kredit:** 0 kredit (tetap kena rate limit)
+   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   watchlist(params: MeWatchlistParams = {}, options: RequestOptions = {}): Promise<PTBResponse<MeWatchlistData>> {
     return this.t.request<MeWatchlistData>("GET", `/me/watchlist`, params as unknown as Record<string, unknown>, undefined, options);
@@ -2765,7 +2785,7 @@ export class ReferenceAPI {
   /**
    * GET /reference/stocks — Daftar saham
    *
-   * **Kredit:** 0 kredit (tetap kena rate limit)
+   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   stocks(params: ReferenceStocksParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<ReferenceStocksDataItem>>> {
     return this.t.request<Array<ReferenceStocksDataItem>>("GET", `/reference/stocks`, params as unknown as Record<string, unknown>, undefined, options);
@@ -2779,7 +2799,7 @@ export class ReferenceAPI {
   /**
    * GET /reference/brokers — Daftar broker
    *
-   * **Kredit:** 0 kredit (tetap kena rate limit)
+   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   brokers(params: ReferenceBrokersParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<ReferenceBrokersDataItem>>> {
     return this.t.request<Array<ReferenceBrokersDataItem>>("GET", `/reference/brokers`, params as unknown as Record<string, unknown>, undefined, options);
@@ -2788,7 +2808,7 @@ export class ReferenceAPI {
   /**
    * GET /reference/indices — Daftar indeks
    *
-   * **Kredit:** 0 kredit (tetap kena rate limit)
+   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   indices(params: ReferenceIndicesParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<ReferenceIndicesDataItem>>> {
     return this.t.request<Array<ReferenceIndicesDataItem>>("GET", `/reference/indices`, params as unknown as Record<string, unknown>, undefined, options);
@@ -2797,7 +2817,7 @@ export class ReferenceAPI {
   /**
    * GET /reference/sectors — Daftar sektor & sub-sektor
    *
-   * **Kredit:** 0 kredit (tetap kena rate limit)
+   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   sectors(params: ReferenceSectorsParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<ReferenceSectorsDataItem>>> {
     return this.t.request<Array<ReferenceSectorsDataItem>>("GET", `/reference/sectors`, params as unknown as Record<string, unknown>, undefined, options);
@@ -2806,7 +2826,7 @@ export class ReferenceAPI {
   /**
    * GET /reference/calendar — Kalender hari bursa
    *
-   * **Kredit:** 0 kredit (tetap kena rate limit)
+   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   calendar(params: ReferenceCalendarParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<ReferenceCalendarDataItem>>> {
     return this.t.request<Array<ReferenceCalendarDataItem>>("GET", `/reference/calendar`, params as unknown as Record<string, unknown>, undefined, options);
@@ -3261,12 +3281,17 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/heatmap — Heatmap order book per kolom waktu
    *
-   * Hanya sesi yang sudah selesai (isi `date`); semua kolom dikembalikan dalam satu respons. Heatmap sesi berjalan: WebSocket channel `heatmap`.
+   * Hanya sesi yang sudah selesai (isi `date`); maks 1.000 kolom per halaman, lanjutkan dengan `cursor`. Heatmap sesi berjalan: WebSocket channel `heatmap`.
    *
-   * **Kredit:** Hanya sesi yang sudah selesai: 1 kredit per hit. Sesi berjalan (date kosong atau hari ini) ditolak 400 use_stream; pakai WebSocket channel heatmap
+   * **Kredit:** Hanya sesi yang sudah selesai: 1 kredit per halaman (maks 1.000 kolom). Sesi berjalan (date kosong atau hari ini) ditolak 400 use_stream; pakai WebSocket channel heatmap
    */
   heatmap(symbol: string, params: StocksSymbolHeatmapParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<StocksSymbolHeatmapDataItem>>> {
     return this.t.request<Array<StocksSymbolHeatmapDataItem>>("GET", `/stocks/${encodeURIComponent(symbol)}/heatmap`, params as unknown as Record<string, unknown>, undefined, options);
+  }
+
+  /** Iterate every row of `heatmap` across all pages (1 Kredit per page). */
+  heatmapIter(symbol: string, params: Omit<StocksSymbolHeatmapParams, "cursor"> = {}, options: RequestOptions = {}): AsyncGenerator<StocksSymbolHeatmapDataItem> {
+    return this.t.paginate<StocksSymbolHeatmapDataItem>(`/stocks/${encodeURIComponent(symbol)}/heatmap`, params as unknown as Record<string, unknown>, options);
   }
 
   /**
@@ -3367,7 +3392,7 @@ export class BrokersAPI {
   /**
    * GET /brokers/foreign — Daftar kode broker asing yang dipakai perhitungan PTB
    *
-   * Kode broker yang PTB hitung sebagai asing pada broker summary, net position, dan foreign flow (urut A–Z). Untuk nama dan jenis semua broker gratis: `/reference/brokers?type=foreign`.
+   * Kode broker yang PTB hitung sebagai asing pada broker summary, net position, dan foreign flow (urut A–Z). Untuk nama dan jenis semua broker: `/reference/brokers?type=foreign`.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
