@@ -62,9 +62,12 @@ export class SymbolNotFoundError extends NotFoundError {
 export class RateLimitedError extends APIError {
   static override readonly defaultCode: string = "rate_limited";
 }
-/** HTTP 202: data is being prepared; retried automatically until `maxRetries`. */
+/**
+ * HTTP 503 `preparing`: data is being prepared; retried automatically until `maxRetries`.
+ * Older servers answered HTTP 202 `data_preparing`; both are mapped here.
+ */
 export class DataPreparingError extends APIError {
-  static override readonly defaultCode: string = "data_preparing";
+  static override readonly defaultCode: string = "preparing";
 }
 export class ServerError extends APIError {
   static override readonly defaultCode: string = "server_error";
@@ -77,7 +80,8 @@ export const ERROR_CODES: Record<string, typeof APIError> = {
   insufficient_credits: InsufficientCreditsError,
   symbol_not_found: SymbolNotFoundError,
   rate_limited: RateLimitedError,
-  data_preparing: DataPreparingError,
+  preparing: DataPreparingError,
+  data_preparing: DataPreparingError, // legacy (HTTP 202)
 };
 
 const BY_STATUS: Record<number, typeof APIError> = {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   APIError,
+  DataPreparingError,
   InsufficientCreditsError,
   InvalidParamsError,
   NotFoundError,
@@ -120,6 +121,28 @@ describe("PTB client", () => {
       ++n === 1 ? err(202, "data_preparing", { "retry-after": "0" }) : ok([{ broker: "YP" }]),
     );
     expect((await c.stocks.brokersInventory("BBCA")).data).toEqual([{ broker: "YP" }]);
+  });
+
+  it("retries 503 preparing", async () => {
+    let n = 0;
+    const { c } = client(() => (++n === 1 ? err(503, "preparing", { "retry-after": "0" }) : ok([{ broker: "YP" }])));
+    expect((await c.stocks.brokersInventory("BBCA")).data).toEqual([{ broker: "YP" }]);
+    expect(n).toBe(2);
+  });
+
+  it("503 preparing after retries is DataPreparingError", async () => {
+    let n = 0;
+    const { c } = client(
+      () => {
+        n++;
+        return err(503, "preparing", { "retry-after": "0" });
+      },
+      { maxRetries: 1 },
+    );
+    const e = await c.stocks.brokersInventory("BBCA").catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(DataPreparingError);
+    expect((e as DataPreparingError).status).toBe(503);
+    expect(n).toBe(2);
   });
 
   it.each([

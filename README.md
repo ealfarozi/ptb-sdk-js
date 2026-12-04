@@ -74,7 +74,7 @@ if (b.notModified) {
 
 ### Retry dan idempotency
 
-Status 429, 5xx, 202 (`data_preparing`), dan error jaringan diulang otomatis (`maxRetries: 3`) dengan backoff eksponensial + jitter. `Retry-After` diikuti persis. Setiap `POST` membawa `Idempotency-Key` otomatis yang sama di setiap retry. Kunci sendiri bisa diberikan lewat `{ idempotencyKey }`.
+Status 429, 5xx (termasuk 503 `preparing` saat data sedang disiapkan), dan error jaringan diulang otomatis (`maxRetries: 3`) dengan backoff eksponensial + jitter. `Retry-After` diikuti persis. Setiap `POST` membawa `Idempotency-Key` otomatis yang sama di setiap retry. Kunci sendiri bisa diberikan lewat `{ idempotencyKey }`.
 
 ### Error
 
@@ -99,7 +99,7 @@ for await (const m of s) {
 }
 ```
 
-Kalau koneksi putus, SDK menyambung ulang dengan backoff lalu `subscribe` lagi ke semua channel. Hanya channel `trades` yang di-`resume` dari `seq` terakhir per saham (trade yang dikirim ulang ditagih 5 Kredit per 1.000); channel lain cukup di-subscribe ulang dan melanjutkan dari data live. `ping` dikirim saat koneksi diam. Selain `for await`, bisa juga memakai callback `s.on(msg => ...)`.
+Kalau koneksi putus, SDK menyambung ulang dengan backoff lalu `subscribe` lagi ke semua channel. Hanya channel `trades` yang di-`resume` dari `seq` terakhir per saham (trade yang dikirim ulang ditagih 5 Kredit per 1.000); channel lain cukup di-subscribe ulang dan melanjutkan dari data live. Tarif channel tercantum di `spec/asyncapi.json`; misalnya `picks` 1 Kredit per menit (satu langganan, tanpa `symbols`) dan `bookevents` 5 Kredit per detik per saham tanpa data awal dan tanpa resume. `ping` dikirim saat koneksi diam. Selain `for await`, bisa juga memakai callback `s.on(msg => ...)`.
 
 ### Lain-lain
 
@@ -136,10 +136,10 @@ console.log(q.data?.last, q.billing.credits_charged, q.billing.balance_after);
 - **Paging:** `*Iter` async generators follow `meta.next_cursor` (1,000 rows and 1 Kredit per page). Exception: today's trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`) is billed 5 Kredit per 1,000 not-yet-paid trades (minimum 5 per request), shared per account + symbol + day.
 - **Credits:** `r.billing` exposes the `billing` block plus `headerCharged`/`headerRemaining`. `r.rateLimit` is also available.
 - **ETag:** `{ ifNoneMatch: r.etag }`. A 304 sets `notModified: true` and costs 0 Kredit.
-- **Retries:** 429, 5xx, 202, and network errors use exponential backoff with jitter. `Retry-After` is honoured.
+- **Retries:** 429, 5xx (including 503 `preparing` while data is being prepared), and network errors use exponential backoff with jitter. `Retry-After` is honoured.
 - **Idempotency:** automatic `Idempotency-Key` on every `POST`, stable across retries.
 - **Typed errors** for every catalog code (`InsufficientCreditsError`, `RateLimitedError`, ...).
-- **WebSocket:** `Stream` supports subscribe/unsubscribe/resume, auto-reconnect, and idle ping. Only `trades` is resumed from the last `seq` per symbol (resent trades cost 5 Kredit per 1,000); other channels are simply re-subscribed. Read it with `for await` or `on()`.
+- **WebSocket:** `Stream` supports subscribe/unsubscribe/resume, auto-reconnect, and idle ping. Only `trades` is resumed from the last `seq` per symbol (resent trades cost 5 Kredit per 1,000); other channels are simply re-subscribed. Per-channel rates are listed in `spec/asyncapi.json` (e.g. `picks` costs 1 Kredit per minute; `bookevents` 5 Kredit per second per symbol, with no initial data and no resume). Read it with `for await` or `on()`.
 
 See [`examples/`](examples).
 
