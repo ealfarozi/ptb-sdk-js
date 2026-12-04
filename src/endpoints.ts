@@ -43,7 +43,7 @@ export interface AccountBalanceData {
 export interface AccountUsageDataItem {
   /** Waktu request, ISO 8601 WIB */
   at?: string;
-  /** true bila halaman sama diambil ulang dalam 60 detik (tidak ditagih) */
+  /** Disediakan untuk cache di masa depan; saat ini selalu false */
   cache_hit?: boolean;
   /** Jalur request: rest (HTTP) atau ws (koneksi WebSocket /v1/stream) */
   channel?: string;

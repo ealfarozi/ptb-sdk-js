@@ -179,12 +179,22 @@ describe("PTB client", () => {
     expect(keys.at(-1)).toBe("mine");
   });
 
-  it("GET has no Idempotency-Key", async () => {
+  it("keeps one Idempotency-Key across GET retries, new key per call", async () => {
+    const keys: string[] = [];
+    let n = 0;
     const { c } = client((_u, init) => {
-      expect((init.headers as Record<string, string>)["Idempotency-Key"]).toBeUndefined();
-      return ok({});
+      keys.push((init.headers as Record<string, string>)["Idempotency-Key"]);
+      return ++n === 1 ? err(503, "x") : ok({});
     });
     await c.account.get();
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[0]).toBe(keys[1]);
+    await c.account.get();
+    expect(keys[2]).toBeTruthy();
+    expect(keys[2]).not.toBe(keys[0]);
+    await c.request("GET", "/account", undefined, undefined, { idempotencyKey: "mine" });
+    expect(keys.at(-1)).toBe("mine");
   });
 
   it("304 is notModified", async () => {

@@ -109,10 +109,9 @@ export class Transport {
       Authorization: `Bearer ${this.apiKey}`,
     };
     if (!(globalThis as { window?: unknown }).window) h["User-Agent"] = this.userAgent;
-    if (method === "POST") {
-      h["Content-Type"] = "application/json";
-      h["Idempotency-Key"] = idemKey ?? uuid();
-    }
+    if (method === "POST") h["Content-Type"] = "application/json";
+    // One key per logical call (GET included), reused on every retry of that call.
+    h["Idempotency-Key"] = idemKey ?? opts.idempotencyKey ?? uuid();
     if (opts.ifNoneMatch) h["If-None-Match"] = opts.ifNoneMatch;
     return h;
   }
@@ -139,7 +138,7 @@ export class Transport {
     opts: RequestOptions = {},
   ): Promise<PTBResponse<T>> {
     const url = this.buildUrl(path, params);
-    const idem = method === "POST" ? (opts.idempotencyKey ?? uuid()) : undefined;
+    const idem = opts.idempotencyKey ?? uuid();
     const headers = this.headers(method, opts, idem);
     const payload = body === undefined ? undefined : JSON.stringify(body);
     for (let attempt = 0; ; attempt++) {
