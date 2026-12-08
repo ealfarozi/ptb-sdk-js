@@ -159,6 +159,7 @@ export class Transport {
     const headers = this.headers(method, opts, idem);
     const payload = body === undefined ? undefined : JSON.stringify(body);
     for (let attempt = 0; ; attempt++) {
+      opts.signal?.throwIfAborted();
       let res: Response;
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
