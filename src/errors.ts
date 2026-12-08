@@ -63,8 +63,8 @@ export class RateLimitedError extends APIError {
   static override readonly defaultCode: string = "rate_limited";
 }
 /**
- * HTTP 503 `preparing`: data is being prepared; retried automatically until `maxRetries`.
- * Older servers answered HTTP 202 `data_preparing`; both are mapped here.
+ * Error code `preparing` (HTTP 503), or HTTP 202 after retries ran out: data is still being prepared.
+ * Both are retried automatically (honouring `Retry-After`) before this is thrown.
  */
 export class DataPreparingError extends APIError {
   static override readonly defaultCode: string = "preparing";
@@ -73,6 +73,18 @@ export class ServerError extends APIError {
   static override readonly defaultCode: string = "server_error";
 }
 
+/** Error codes the SDK maps to a dedicated class. Other codes from the server still arrive as `APIError.code`. */
+export type ErrorCode =
+  | "invalid_params"
+  | "range_too_large"
+  | "unauthorized"
+  | "insufficient_credits"
+  | "not_found"
+  | "symbol_not_found"
+  | "rate_limited"
+  | "preparing";
+
+/** @internal */
 export const ERROR_CODES: Record<string, typeof APIError> = {
   invalid_params: InvalidParamsError,
   range_too_large: RangeTooLargeError,
@@ -80,9 +92,9 @@ export const ERROR_CODES: Record<string, typeof APIError> = {
   insufficient_credits: InsufficientCreditsError,
   symbol_not_found: SymbolNotFoundError,
   rate_limited: RateLimitedError,
+  not_found: NotFoundError,
   preparing: DataPreparingError,
-  data_preparing: DataPreparingError, // legacy (HTTP 202)
-};
+} satisfies Record<ErrorCode, typeof APIError>;
 
 const BY_STATUS: Record<number, typeof APIError> = {
   202: DataPreparingError,
@@ -93,6 +105,7 @@ const BY_STATUS: Record<number, typeof APIError> = {
   429: RateLimitedError,
 };
 
+/** @internal */
 export function errorFromResponse(status: number, body: unknown, requestId?: string, retryAfter?: number): APIError {
   const b = (body && typeof body === "object" ? body : {}) as { error?: Record<string, string>; request_id?: string };
   const e = b.error && typeof b.error === "object" ? b.error : {};

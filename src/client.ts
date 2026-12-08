@@ -14,7 +14,7 @@ type Built = ReturnType<typeof buildEndpoints>;
  * ```
  */
 export class PTB implements Endpoints {
-  readonly transport: Transport;
+  readonly #transport: Transport;
   readonly account!: Built["account"];
   readonly quota!: Built["quota"];
   readonly me!: Built["me"];
@@ -30,8 +30,8 @@ export class PTB implements Endpoints {
   readonly batch!: Built["batch"];
 
   constructor(options: ClientOptions = {}) {
-    this.transport = new Transport(options);
-    Object.assign(this, buildEndpoints(this.transport));
+    this.#transport = new Transport(options);
+    Object.assign(this, buildEndpoints(this.#transport));
   }
 
   /** Low-level call for any `/v1` path (e.g. a newer endpoint not yet in the SDK). */
@@ -42,11 +42,11 @@ export class PTB implements Endpoints {
     body?: unknown,
     options?: RequestOptions,
   ): Promise<PTBResponse<T>> {
-    return this.transport.request<T>(method, path, params, body, options);
+    return this.#transport.request<T>(method, path, params, body, options);
   }
 
   /** Unparsed fetch Response (no JSON parsing). No retries. */
   raw(method: string, path: string, params?: Record<string, unknown>, options?: RequestOptions): Promise<Response> {
-    return this.transport.raw(method, path, params, options);
+    return this.#transport.raw(method, path, params, options);
   }
 }
