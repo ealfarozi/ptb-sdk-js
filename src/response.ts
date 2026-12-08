@@ -1,13 +1,20 @@
-/** The `billing` block of a response plus the credit headers. */
+/**
+ * Credits charged for a request, in one camelCase shape. Built from the response `billing` block and the
+ * `X-PTB-Credits-*` headers; the untouched server body is in `PTBResponse.body`.
+ */
 export interface Billing {
-  credits_charged?: number;
-  balance_after?: number;
+  /** Credits charged by this request: `billing.credits_charged`, else the `X-PTB-Credits-Charged` header. */
+  charged?: number;
+  /** Credits left: the `X-PTB-Credits-Remaining` header, else `billing.balance_after`. */
+  remaining?: number;
+  /** `billing.balance_after` as sent in the body. */
+  balanceAfter?: number;
+  /** `true` when the account is not charged (internal accounts). */
   free?: boolean;
+  /** Billing rule applied, e.g. "1 kredit per hit". */
   rule?: string;
-  /** `X-PTB-Credits-Charged` header */
-  headerCharged?: number;
-  /** `X-PTB-Credits-Remaining` header */
-  headerRemaining?: number;
+  /** New trades billed (live order-flow endpoints): `billing.trades_billed`. */
+  tradesBilled?: number;
 }
 
 export interface Meta {
@@ -33,12 +40,15 @@ export interface PTBResponse<T> {
   data: T | null;
   meta: Meta;
   billing: Billing;
+  /** `RateLimit-*` headers. */
   rateLimit: RateLimitInfo;
   requestId?: string;
   etag?: string;
   status: number;
   notModified: boolean;
   headers: Headers;
+  /** The decoded body exactly as the server sent it (snake_case wire format), or the text for non-JSON bodies. */
+  body: unknown;
 }
 
 export function nextCursor(meta: Meta): string | undefined {

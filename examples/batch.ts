@@ -9,4 +9,4 @@ const r = await ptb.batch({
   ],
   max_credits: 50,
 });
-console.log(r.data?.status, r.billing.credits_charged);
+console.log(r.data?.status, r.billing.charged);
