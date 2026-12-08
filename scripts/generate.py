@@ -368,6 +368,7 @@ export interface BatchData {
   results?: BatchResult[];
 }
 """
+_COMMA_LIST = re.compile(r"dipisah koma|comma.separated", re.I)
 TS_BODY_TYPES = {"/batch": "BatchBody", "/quota/estimate": "QuotaEstimateBody"}
 TS_DATA_TYPES = {"/batch": "BatchData"}
 
@@ -404,6 +405,8 @@ def ts_emit(spec):
         if "enum" in s:
             return " | ".join(json.dumps(e) for e in s["enum"])
         ts, _ = schema_types(s)
+        if ts == ["string"] and _COMMA_LIST.search(p.get("description") or ""):
+            return "string | string[]"  # arrays are joined with "," by the transport
         return {"string": "string", "integer": "number", "number": "number", "boolean": "boolean"}.get(ts[0] if ts else "", "unknown")
 
     for op in ops:
