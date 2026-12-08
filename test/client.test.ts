@@ -242,7 +242,7 @@ describe("PTB client", () => {
 
   it("batch exposes status and results without a data envelope", async () => {
     const body = {
-      status: "ok",
+      status: "COMPLETE",
       results: [{ id: "a", status: 200 }],
       billing: { credits_charged: 1, balance_after: 9 },
     };
@@ -250,7 +250,7 @@ describe("PTB client", () => {
       () => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } }),
     );
     const r = await c.batch({ items: [{ id: "a", path: "/stocks/BBCA/quote" }] });
-    expect(r.data).toEqual({ status: "ok", results: [{ id: "a", status: 200 }] });
+    expect(r.data).toEqual({ status: "COMPLETE", results: [{ id: "a", status: 200 }] });
     expect(r.billing.charged).toBe(1);
   });
 
