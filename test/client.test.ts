@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { OPERATIONS } from "../src/endpoints.js";
 import {
   APIError,
   DataPreparingError,
@@ -14,7 +15,6 @@ import {
   SymbolNotFoundError,
   UnauthorizedError,
 } from "../src/index.js";
-import { OPERATIONS } from "../src/endpoints.js";
 
 type Handler = (url: URL, init: RequestInit) => Response | Promise<Response>;
 
