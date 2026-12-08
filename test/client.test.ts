@@ -256,7 +256,7 @@ describe("PTB client", () => {
     expect(r.billing.credits_charged).toBe(1);
   });
 
-  it("covers all 69 operations", () => {
-    expect(Object.keys(OPERATIONS)).toHaveLength(69);
+  it("covers all 70 operations", () => {
+    expect(Object.keys(OPERATIONS)).toHaveLength(70);
   });
 });

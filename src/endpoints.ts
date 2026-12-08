@@ -1555,6 +1555,32 @@ export interface StocksSymbolBrokersQuadrantDataBrokersItem {
   net_value?: number;
 }
 
+export interface BrokersTopData {
+  /** Hari bursa terakhir dalam jendela */
+  as_of?: string;
+  /** Hari bursa pertama dalam jendela */
+  from?: string;
+  /** all, foreign, atau domestic */
+  type?: string;
+  /** Jendela yang diminta */
+  days?: number;
+  /** Hari bursa yang dijumlah, urut naik */
+  dates?: Array<string>;
+  /** {code, name, type (foreign/domestic), value (Rp, beli + jual)} */
+  items?: Array<BrokersTopDataItemsItem>;
+}
+
+export interface BrokersTopDataItemsItem {
+  /** Kode saham BEI (4 huruf), kecuali disebut lain */
+  code?: string;
+  /** Nama */
+  name?: string;
+  /** all, foreign, atau domestic */
+  type?: string;
+  /** Nilai transaksi (Rp) */
+  value?: number;
+}
+
 export interface BrokersCodeActivityDataItem {
   /** Harga rata-rata beli: nilai beli ÷ volume beli (Rp); 0 bila tidak ada beli */
   buy_avg?: number;
@@ -2572,6 +2598,19 @@ export interface BrokersForeignParams {
   fields?: string;
 }
 
+export interface BrokersTopParams {
+  /** Jenis broker: asing (daftar `/brokers/foreign`) atau domestik */
+  type?: "all" | "foreign" | "domestic";
+  /** Jumlah hari bursa terakhir yang sudah selesai */
+  days?: 1 | 5 | 20;
+  /** Jumlah broker */
+  limit?: number;
+  /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
+  board?: "RG";
+  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
+  fields?: string;
+}
+
 export interface BrokersCodeActivityParams {
   /** Awal rentang (YYYY-MM-DD, inklusif) */
   from?: string;
@@ -3401,6 +3440,17 @@ export class BrokersAPI {
   }
 
   /**
+   * GET /brokers/top — Broker teraktif: nilai transaksi (beli + jual) terbesar
+   *
+   * Peringkat broker menurut total nilai beli + nilai jual (Rp) semua saham dalam 1, 5, atau 20 hari bursa terakhir yang datanya lengkap. `as_of` = hari bursa terakhir yang dihitung, `dates` = hari yang dijumlah. Sama dengan Broker Teraktif di web dan MCP. Nilai di luar daftar ditolak 400 tanpa potongan. Hanya papan reguler (RG), lihat `meta.board`.
+   *
+   * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+   */
+  top(params: BrokersTopParams = {}, options: RequestOptions = {}): Promise<PTBResponse<BrokersTopData>> {
+    return this.t.request<BrokersTopData>("GET", `/brokers/top`, params as unknown as Record<string, unknown>, undefined, options);
+  }
+
+  /**
    * GET /brokers/{code}/activity — Saham yang dibeli/dijual satu broker
    *
    * Rentang maks 100 hari. Hanya papan reguler (RG), lihat `meta.board`.
@@ -3615,6 +3665,7 @@ export const OPERATIONS: Record<string, string> = {
   "GET /stocks/{symbol}/brokers/inventory": "stocks.brokersInventory",
   "GET /stocks/{symbol}/brokers/quadrant": "stocks.brokersQuadrant",
   "GET /brokers/foreign": "brokers.foreign",
+  "GET /brokers/top": "brokers.top",
   "GET /brokers/{code}/activity": "brokers.activity",
   "GET /brokers/{code}/stalker": "brokers.stalker",
   "GET /brokers/{code}/quadrant": "brokers.quadrant",
