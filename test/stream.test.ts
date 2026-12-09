@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { WebSocketServer } from "ws";
-import { Stream, type StreamMessage } from "../src/index.js";
+import { Stream, StreamError, type StreamMessage } from "../src/index.js";
 
 let wss: WebSocketServer;
 let url: string;
@@ -54,6 +54,10 @@ describe("Stream", () => {
     }
     expect(auth[0]).toBe("Bearer ptbk_test_dummy");
     expect(conns).toBe(2);
+    expect(s.connects).toBe(2);
+    expect(() => {
+      (s as unknown as { connects: number }).connects = 9;
+    }).toThrow(TypeError);
     const first = ops.filter(([c]) => c === 1).map(([, m]) => m);
     const second = ops.filter(([c]) => c === 2).map(([, m]) => m);
     expect(first[0]).toEqual({ op: "subscribe", channel: "trades", symbols: ["BBCA"] });
@@ -101,5 +105,24 @@ describe("Stream", () => {
     expect(ops.some(([, m]) => m.op === "ping")).toBe(true);
     expect(ops.map(([, m]) => m)).toContainEqual({ op: "unsubscribe", channel: "quote", symbols: ["BBRI"] });
     expect(s.lastSeq.size).toBe(0);
+  });
+
+  it("gives up after maxReconnects and rejects the iterator with StreamError", async () => {
+    // Nothing listens on this port: every connect fails.
+    const s = new Stream({
+      apiKey: "ptbk_test_dummy",
+      url: "ws://127.0.0.1:9/v1/stream",
+      backoffBaseMs: 1,
+      maxReconnects: 2,
+    });
+    s.subscribe("trades", ["BBCA"]);
+    const it = s[Symbol.asyncIterator]();
+    const e = await it.next().then(
+      () => undefined,
+      (x: unknown) => x,
+    );
+    expect(e).toBeInstanceOf(StreamError);
+    expect((e as StreamError).code).toBe("max_reconnects");
+    expect(s.connects).toBe(0);
   });
 });

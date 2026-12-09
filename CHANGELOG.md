@@ -1,14 +1,66 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — Unreleased
 
-- New: `GET /brokers/top` (broker teraktif: largest buy + sell value over the last 1, 5 or 20 exchange days; `type` all/foreign/domestic, `limit` up to 20) as `brokers.top()`. 70 operations.
+Pre-1.0 breaking release: a smaller public surface and one consistent shape for SDK-owned objects.
+Server data (`r.data`, `r.meta`) keeps the API's snake_case wire format; objects the SDK builds are camelCase.
+
+Breaking changes:
+
+- `r.billing` is now camelCase and merges body + headers: `{ charged, remaining, balanceAfter, free, rule, tradesBilled }`.
+  Removed: `credits_charged`, `balance_after`, `headerCharged`, `headerRemaining`. `charged` is `billing.credits_charged`,
+  else the `X-PTB-Credits-Charged` header; `remaining` is the `X-PTB-Credits-Remaining` header, else `balance_after`.
+  The untouched server body is available as the new `r.body`.
+- No longer exported: `Transport`, `buildEndpoints`, `OPERATIONS`, `errorFromResponse`, `parseRetryAfter`, `ERROR_CODES`.
+  Endpoint classes (`StocksAPI`, ...) and all `...Params`/`...Data` types are still exported as types. New `ErrorCode` union type.
+- `PTB.transport` is gone (it exposed the API key); the client keeps its transport in a private field and the key is no
+  longer readable from the client.
+- The legacy `data_preparing` error code is no longer mapped (the server sends `preparing`, HTTP 503). HTTP 202, which the
+  server uses while data is being prepared, is still retried and maps to `DataPreparingError` if retries run out.
+- `ws` moved from `dependencies` to an optional `peerDependency`. Install it (`npm install ws`) to use `Stream`; it is
+  loaded lazily on the first connect and a missing package fails with a clear `PTBError`.
+- `Stream.connects` is a readonly getter.
+- `Stream` giving up after `maxReconnects` now rejects the iterator with `StreamError` (code `max_reconnects`) instead of a
+  plain `PTBError`; a pending `for await` rejects instead of ending silently.
+- `batch()` and `quota.estimate()` take typed bodies (`BatchBody`, `QuotaEstimateBody`, items `BatchItemRequest` with
+  string-only `params`, which is what the server accepts). `batch()` returns `BatchData` (`status`: COMPLETE | PARTIAL |
+  FAILED, typed `results`).
+
+Other changes:
+
+- Iterators (`*Iter`) forward request options: `signal` to every page, `ifNoneMatch` to the first page (a 304 ends the
+  iteration), and `idempotencyKey` as `${key}:${page}`. Previously only `signal` was forwarded.
+- A request stops before the next attempt once the caller's `signal` is aborted.
+- Comma-separated parameters (`symbols`, `fields`, ...) also accept `string[]`.
+- `VERSION` is generated from `package.json` (it said 0.2.4 in 0.2.5 and 0.2.6, which also went into the `User-Agent`).
+- `GET /brokers/top` as `brokers.top()` (70 operations).
+- Tests for error mapping, timeouts and abort, `raw()`, array params, rate-limit headers, non-JSON bodies, paginate
+  options, `Stream` give-up, the public surface and the version.
+
+## 0.2.6 — 2026-12-08
+
+- New: `GET /brokers/top` (most active brokers: largest buy + sell value over the last 1, 5 or 20 exchange days; `type`
+  all/foreign/domestic, `limit` up to 20) as `brokers.top()`. 70 operations.
+- Note: `VERSION` (and the `User-Agent`) still reported 0.2.4.
+
+## 0.2.5 — 2026-12-04
+
+- Fix: every request, GET included, sends an `Idempotency-Key`, generated once per call and reused on its retries
+  (a caller-supplied key wins).
+- Regenerated from the final contract (`idempotency_key_used`, picks for Prime, book events).
+- Note: `VERSION` (and the `User-Agent`) still reported 0.2.4.
 
 ## 0.2.4 — 2026-12-04
 
 - Fix: the server signals "data is being prepared" with HTTP 503 and error code `preparing`. This now maps to `DataPreparingError` (still retried like any 503); the legacy HTTP 202 `data_preparing` is still accepted.
 - Spec: `spec/asyncapi.json` synced (picks 1 Kredit per minute; bookevents without initial data or resume; resume only on `trades`; `delta_pct`/`vwap` are numbers).
 - README: retry note and WebSocket rates updated.
+
+## 0.2.2 / 0.2.3 — 2026-12-04
+
+- Synced with the 4 Dec 2026 contract: `reference`/`watchlist` are paid, `picks` WebSocket 1 Kredit per minute,
+  and `limit`/`cursor` paging is back on `stocks.heatmap` (with `stocks.heatmapIter`) and `limit`/`cursor` on `stocks.bookEvents`.
+  This reverts the heatmap part of the 0.2.1 removal below. 0.2.3 only re-released 0.2.2.
 
 ## 0.2.1 — 2026-12-03
 
@@ -24,7 +76,8 @@ Synced with the current PTB Public API contract (69 operations).
     `stocks.brokersSummary`; `from`/`to`/`sort`/`order` on `stocks.corporateActions`; `big`/`days` on
     `stocks.orderflow`; `include` on `stocks.profile`; `view` on `stocks.scripless`; `indicators` on
     `stocks.technical`; `days`/`mode`/`tick` on `stocks.volumeProfile`.
-  - `limit`/`cursor` on `stocks.heatmap` (REST heatmap serves finished sessions only, in one response).
+  - `limit`/`cursor` on `stocks.heatmap` (REST heatmap served finished sessions only, in one response).
+    Re-added in 0.2.2 when the API started paging heatmap; the current contract has them.
 - Breaking: enums narrowed to what the server accepts: `stocks.ohlcv` interval `1d` only; `indices.get` interval
   `1d` or `1m`; `board` is `RG`, `NG` or `TN` (no `ALL`) on `market.eod` and `stocks.ohlcv`; `indices.ihsgFlow`
   step 60 to 3600 seconds.

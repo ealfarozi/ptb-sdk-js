@@ -5,7 +5,8 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { OPERATIONS, PTB, RateLimitedError } from "../src/index.js";
+import { OPERATIONS } from "../src/endpoints.js";
+import { PTB, RateLimitedError } from "../src/index.js";
 
 const MOCK = process.env.PTB_MOCK_URL;
 const spec = JSON.parse(readFileSync(new URL("../spec/openapi.json", import.meta.url), "utf8"));
@@ -34,8 +35,7 @@ describe.skipIf(!MOCK)("contract vs Prism mock", () => {
     expect(r.status).toBe(200);
     expect(r.data).not.toBeNull();
     // /quota/estimate is free and carries no billing block; the credit header is always present.
-    expect(r.billing.credits_charged ?? r.billing.headerCharged).toBeDefined();
-    expect(r.billing.headerCharged).toBeDefined();
+    expect(r.billing.charged).toBeDefined();
   });
 
   it("429 from mock is RateLimitedError", async () => {

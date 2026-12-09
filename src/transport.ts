@@ -3,6 +3,10 @@ import { type Billing, type PTBResponse, nextCursor } from "./response.js";
 import { VERSION } from "./version.js";
 
 export const DEFAULT_BASE_URL = "https://api.papertobillion.com/v1";
+/**
+ * Retried automatically. HTTP 202 is what the server answers while data is still being prepared
+ * (alongside 503 `preparing`), so it is retried like a 503 and honours `Retry-After`.
+ */
 const RETRY_STATUSES = new Set([202, 429, 500, 502, 503, 504]);
 
 export interface ClientOptions {
@@ -27,7 +31,10 @@ export interface ClientOptions {
 export interface RequestOptions {
   /** Sent as `If-None-Match`; a 304 answer costs 0 Kredit and returns `notModified: true`. */
   ifNoneMatch?: string;
-  /** For POST. Generated automatically (and reused across retries) when omitted. */
+  /**
+   * Sent as `Idempotency-Key`. Generated automatically (and reused across retries of that call) when omitted.
+   * For iterators each page gets its own key, derived as `${key}:${page}`.
+   */
   idempotencyKey?: string;
   signal?: AbortSignal;
 }
@@ -43,12 +50,21 @@ function int(v: string | null): number | undefined {
   return Number.isFinite(n) ? Math.trunc(n) : undefined;
 }
 
+/** @internal */
 export function parseRetryAfter(v: string | null): number | undefined {
   if (!v) return undefined;
   const n = Number(v);
   if (Number.isFinite(n)) return Math.max(0, n * 1000);
   const t = Date.parse(v);
   return Number.isNaN(t) ? undefined : Math.max(0, t - Date.now());
+}
+
+interface WireBilling {
+  credits_charged?: number;
+  balance_after?: number;
+  free?: boolean;
+  rule?: string;
+  trades_billed?: number;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -62,8 +78,9 @@ function uuid(): string {
   });
 }
 
+/** @internal HTTP layer shared by the endpoint classes. Not part of the public API. */
 export class Transport {
-  readonly apiKey: string;
+  readonly #apiKey: string;
   readonly baseUrl: string;
   private readonly timeoutMs: number;
   private readonly maxRetries: number;
@@ -76,7 +93,7 @@ export class Transport {
   constructor(opts: ClientOptions = {}) {
     const key = opts.apiKey ?? env("PTB_API_KEY");
     if (!key) throw new PTBError("API key missing: pass { apiKey } or set the PTB_API_KEY environment variable");
-    this.apiKey = key;
+    this.#apiKey = key;
     this.baseUrl = (opts.baseUrl ?? env("PTB_BASE_URL") ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
     this.timeoutMs = opts.timeoutMs ?? 30_000;
     this.maxRetries = opts.maxRetries ?? 3;
@@ -106,7 +123,7 @@ export class Transport {
     const h: Record<string, string> = {
       Accept: "application/json",
       ...this.extraHeaders,
-      Authorization: `Bearer ${this.apiKey}`,
+      Authorization: `Bearer ${this.#apiKey}`,
     };
     if (!(globalThis as { window?: unknown }).window) h["User-Agent"] = this.userAgent;
     if (method === "POST") h["Content-Type"] = "application/json";
@@ -142,6 +159,7 @@ export class Transport {
     const headers = this.headers(method, opts, idem);
     const payload = body === undefined ? undefined : JSON.stringify(body);
     for (let attempt = 0; ; attempt++) {
+      opts.signal?.throwIfAborted();
       let res: Response;
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
@@ -171,10 +189,9 @@ export class Transport {
 
   private async parse<T>(res: Response): Promise<PTBResponse<T>> {
     const h = res.headers;
-    const billing: Billing = {
-      headerCharged: int(h.get("x-ptb-credits-charged")),
-      headerRemaining: int(h.get("x-ptb-credits-remaining")),
-    };
+    const headerCharged = int(h.get("x-ptb-credits-charged"));
+    const headerRemaining = int(h.get("x-ptb-credits-remaining"));
+    const billing: Billing = { charged: headerCharged, remaining: headerRemaining };
     const rateLimit = {
       limit: int(h.get("ratelimit-limit")),
       remaining: int(h.get("ratelimit-remaining")),
@@ -188,7 +205,7 @@ export class Transport {
       status: res.status,
       headers: h,
     };
-    if (res.status === 304) return { ...base, data: null, meta: {}, notModified: true };
+    if (res.status === 304) return { ...base, data: null, meta: {}, notModified: true, body: undefined };
     const text = await res.text();
     let body: unknown = text;
     if ((h.get("content-type") ?? "").includes("json")) {
@@ -202,9 +219,17 @@ export class Transport {
     if (res.status >= 400 || (res.status === 202 && isObj && "error" in (body as object))) {
       throw errorFromResponse(res.status, body, base.requestId, parseRetryAfter(h.get("retry-after")));
     }
-    if (!isObj) return { ...base, data: body as T, meta: {}, notModified: false };
-    const b = body as { data?: T; meta?: Record<string, unknown>; billing?: Billing; request_id?: string };
-    Object.assign(billing, b.billing ?? {});
+    if (!isObj) return { ...base, data: body as T, meta: {}, notModified: false, body };
+    const b = body as { data?: T; meta?: Record<string, unknown>; billing?: WireBilling; request_id?: string };
+    const wb = b.billing ?? {};
+    if (typeof wb.credits_charged === "number") billing.charged = wb.credits_charged;
+    if (typeof wb.balance_after === "number") {
+      billing.balanceAfter = wb.balance_after;
+      billing.remaining ??= wb.balance_after;
+    }
+    if (typeof wb.free === "boolean") billing.free = wb.free;
+    if (typeof wb.rule === "string") billing.rule = wb.rule;
+    if (typeof wb.trades_billed === "number") billing.tradesBilled = wb.trades_billed;
     // POST /batch answers {status, results, billing} without a "data" envelope: expose the rest as data.
     let data: unknown = b.data ?? null;
     if (!("data" in b)) {
@@ -217,13 +242,23 @@ export class Transport {
       meta: b.meta ?? {},
       requestId: b.request_id ?? base.requestId,
       notModified: false,
+      body,
     };
   }
 
+  /**
+   * Follows `meta.next_cursor`. Options are forwarded per page: `signal` to every page; `ifNoneMatch` to the
+   * first page only (an ETag belongs to one page; a 304 ends the iteration with no rows); `idempotencyKey`
+   * as `${key}:${page}` so every page is its own idempotent request.
+   */
   async *paginate<R>(path: string, params: Record<string, unknown>, opts: RequestOptions = {}): AsyncGenerator<R> {
     const p: Record<string, unknown> = { ...params };
-    for (;;) {
-      const res = await this.request<R[]>("GET", path, p, undefined, { signal: opts.signal });
+    for (let page = 0; ; page++) {
+      const pageOpts: RequestOptions = { signal: opts.signal };
+      if (page === 0 && opts.ifNoneMatch) pageOpts.ifNoneMatch = opts.ifNoneMatch;
+      if (opts.idempotencyKey) pageOpts.idempotencyKey = `${opts.idempotencyKey}:${page}`;
+      const res = await this.request<R[]>("GET", path, p, undefined, pageOpts);
+      if (res.notModified) return;
       for (const row of res.data ?? []) yield row;
       const cur = nextCursor(res.meta);
       if (!cur) return;

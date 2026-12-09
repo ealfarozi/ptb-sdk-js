@@ -1,6 +1,6 @@
 {
   "name": "ptb-sdk",
-  "version": "0.2.6",
+  "version": "0.3.0",
   "description": "Official TypeScript/JavaScript SDK for the PTB Public API: Indonesia Stock Exchange (IDX/BEI) data & analytics, REST + WebSocket",
   "license": "MIT",
   "author": "PTB (Paper to Billion)",
@@ -48,12 +48,20 @@
   },
   "scripts": {
     "generate": "python3 scripts/generate.py --lang ts --out src/endpoints.ts",
+    "sync-version": "node scripts/sync-version.mjs",
+    "prebuild": "node scripts/sync-version.mjs",
     "build": "tsup src/index.ts --format esm,cjs --dts --clean",
+    "version": "node scripts/sync-version.mjs && git add src/version.ts",
     "lint": "biome check src test examples && tsc --noEmit",
     "test": "vitest run"
   },
-  "dependencies": {
+  "peerDependencies": {
     "ws": "^8.18.0"
+  },
+  "peerDependenciesMeta": {
+    "ws": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",
@@ -62,6 +70,7 @@
     "tsup": "^9.0.0",
     "typescript": "^5.7.2",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "ws": "^8.18.0"
   }
 }

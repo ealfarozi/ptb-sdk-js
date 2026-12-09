@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { OPERATIONS } from "../src/endpoints.js";
 import {
   APIError,
   DataPreparingError,
   InsufficientCreditsError,
   InvalidParamsError,
   NotFoundError,
-  OPERATIONS,
   PTB,
   PTBConnectionError,
   PTBError,
@@ -80,8 +80,8 @@ describe("PTB client", () => {
     expect(auth).toBe("Bearer ptbk_test_env");
     expect(url).toBe("https://api.test/v1/stocks/BBCA/quote?fields=last");
     expect(r.data).toEqual({ last: 9850 });
-    expect(r.billing.credits_charged).toBe(1);
-    expect(r.billing.headerRemaining).toBe(99);
+    expect(r.billing.charged).toBe(1);
+    expect(r.billing.remaining).toBe(99);
     expect(r.etag).toBe('"abc"');
     expect(r.rateLimit.remaining).toBe(149);
     expect(r.requestId).toBe("req_1");
@@ -115,11 +115,9 @@ describe("PTB client", () => {
     expect(n).toBe(3);
   });
 
-  it("retries 202 data_preparing", async () => {
+  it("retries HTTP 202 (data being prepared)", async () => {
     let n = 0;
-    const { c } = client(() =>
-      ++n === 1 ? err(202, "data_preparing", { "retry-after": "0" }) : ok([{ broker: "YP" }]),
-    );
+    const { c } = client(() => (++n === 1 ? err(202, "preparing", { "retry-after": "0" }) : ok([{ broker: "YP" }])));
     expect((await c.stocks.brokersInventory("BBCA")).data).toEqual([{ broker: "YP" }]);
   });
 
@@ -205,7 +203,7 @@ describe("PTB client", () => {
     const r = await c.market.netFlow({}, { ifNoneMatch: '"abc"' });
     expect(r.notModified).toBe(true);
     expect(r.data).toBeNull();
-    expect(r.billing.headerCharged).toBe(0);
+    expect(r.billing.charged).toBe(0);
   });
 
   it("iterates every page with the same filters", async () => {
@@ -244,7 +242,7 @@ describe("PTB client", () => {
 
   it("batch exposes status and results without a data envelope", async () => {
     const body = {
-      status: "ok",
+      status: "COMPLETE",
       results: [{ id: "a", status: 200 }],
       billing: { credits_charged: 1, balance_after: 9 },
     };
@@ -252,8 +250,8 @@ describe("PTB client", () => {
       () => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } }),
     );
     const r = await c.batch({ items: [{ id: "a", path: "/stocks/BBCA/quote" }] });
-    expect(r.data).toEqual({ status: "ok", results: [{ id: "a", status: 200 }] });
-    expect(r.billing.credits_charged).toBe(1);
+    expect(r.data).toEqual({ status: "COMPLETE", results: [{ id: "a", status: 200 }] });
+    expect(r.billing.charged).toBe(1);
   });
 
   it("covers all 70 operations", () => {

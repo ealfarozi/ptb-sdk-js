@@ -1,4 +1,4 @@
-import WebSocket from "ws";
+import type WebSocket from "ws";
 import { PTBError } from "./errors.js";
 import { VERSION } from "./version.js";
 
@@ -55,6 +55,21 @@ export class StreamError extends PTBError {
   }
 }
 
+type WSCtor = typeof WebSocket;
+let wsCtor: Promise<WSCtor> | undefined;
+/** `ws` is an optional peer dependency, loaded on the first connect. */
+function loadWS(): Promise<WSCtor> {
+  wsCtor ??= import("ws").then(
+    (m) => ((m as { default?: WSCtor }).default ?? (m as unknown as WSCtor)) as WSCtor,
+    () => {
+      wsCtor = undefined;
+      throw new PTBError('Stream needs the "ws" package (optional peer dependency): npm install ws');
+    },
+  );
+  return wsCtor;
+}
+const WS_OPEN = 1;
+
 type Listener = (m: StreamMessage) => void;
 
 function env(name: string): string | undefined {
@@ -75,7 +90,12 @@ export class Stream implements AsyncIterable<StreamMessage> {
   readonly url: string;
   /** Last seq seen per `${channel}:${symbol}` */
   readonly lastSeq = new Map<string, number>();
-  connects = 0;
+  #connects = 0;
+  /** Successful connections so far (1 after the first connect, +1 per reconnect). */
+  get connects(): number {
+    return this.#connects;
+  }
+  private connecting = false;
   private readonly key: string;
   private readonly opts: Required<Omit<StreamOptions, "apiKey" | "url" | "maxReconnects">> & { maxReconnects?: number };
   private readonly subs = new Map<
@@ -88,7 +108,7 @@ export class Stream implements AsyncIterable<StreamMessage> {
   private pingTimer?: ReturnType<typeof setTimeout>;
   private readonly listeners = new Set<Listener>();
   private readonly queue: StreamMessage[] = [];
-  private waiter?: (v: IteratorResult<StreamMessage>) => void;
+  private waiter?: { resolve: (v: IteratorResult<StreamMessage>) => void; reject: (e: Error) => void };
   private failErr?: Error;
 
   constructor(options: StreamOptions = {}) {
@@ -154,13 +174,16 @@ export class Stream implements AsyncIterable<StreamMessage> {
     this.ensure();
   }
 
+  /** Close the socket. A pending `for await` ends; if the stream gave up, the iterator rejects with the error. */
   close(): void {
     this.closed = true;
     clearTimeout(this.pingTimer);
     this.ws?.close();
     this.ws = undefined;
-    this.waiter?.({ value: undefined, done: true });
+    const w = this.waiter;
     this.waiter = undefined;
+    if (w && this.failErr) w.reject(this.failErr);
+    else w?.resolve({ value: undefined, done: true });
   }
 
   [Symbol.asyncIterator](): AsyncIterator<StreamMessage> {
@@ -170,8 +193,8 @@ export class Stream implements AsyncIterable<StreamMessage> {
         if (this.queue.length) return Promise.resolve({ value: this.queue.shift()!, done: false });
         if (this.failErr) return Promise.reject(this.failErr);
         if (this.closed) return Promise.resolve({ value: undefined, done: true });
-        return new Promise((resolve) => {
-          this.waiter = resolve;
+        return new Promise((resolve, reject) => {
+          this.waiter = { resolve, reject };
         });
       },
       return: () => {
@@ -190,11 +213,11 @@ export class Stream implements AsyncIterable<StreamMessage> {
   }
 
   private send(m: Record<string, unknown>): void {
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));
+    if (this.ws?.readyState === WS_OPEN) this.ws.send(JSON.stringify(m));
   }
 
   private ensure(): void {
-    if (!this.ws && !this.closed) this.connect();
+    if (!this.ws && !this.closed && !this.connecting) void this.connect();
   }
 
   private emit(m: StreamMessage): void {
@@ -202,7 +225,7 @@ export class Stream implements AsyncIterable<StreamMessage> {
     if (this.waiter) {
       const w = this.waiter;
       this.waiter = undefined;
-      w({ value: m, done: false });
+      w.resolve({ value: m, done: false });
     } else if (this.listeners.size === 0) {
       this.queue.push(m);
     }
@@ -216,13 +239,29 @@ export class Stream implements AsyncIterable<StreamMessage> {
     }, this.opts.pingIntervalMs);
   }
 
-  private connect(): void {
-    const ws = new WebSocket(this.url, {
+  private fail(err: Error): void {
+    this.failErr = err;
+    this.close();
+  }
+
+  private async connect(): Promise<void> {
+    this.connecting = true;
+    let WS: WSCtor;
+    try {
+      WS = await loadWS();
+    } catch (e) {
+      this.connecting = false;
+      this.fail(e as Error);
+      return;
+    }
+    this.connecting = false;
+    if (this.closed || this.ws) return;
+    const ws = new WS(this.url, {
       headers: { Authorization: `Bearer ${this.key}`, "User-Agent": `ptb-sdk-js/${VERSION}` },
     });
     this.ws = ws;
     ws.on("open", () => {
-      this.connects++;
+      this.#connects++;
       // Same order as the official guide: resume trades we already saw, then subscribe everything.
       for (const s of this.subs.values()) {
         for (const sym of [...s.symbols].sort()) {
@@ -252,8 +291,7 @@ export class Stream implements AsyncIterable<StreamMessage> {
     });
     ws.on("unexpected-response", (_req, res) => {
       if (res.statusCode === 401) {
-        this.failErr = new StreamError({ type: "error", error: { code: "unauthorized", message: "key rejected" } });
-        this.close();
+        this.fail(new StreamError({ type: "error", error: { code: "unauthorized", message: "key rejected" } }));
       }
     });
     ws.on("error", () => {
@@ -264,8 +302,12 @@ export class Stream implements AsyncIterable<StreamMessage> {
       if (this.ws === ws) this.ws = undefined;
       if (this.closed) return;
       if (this.opts.maxReconnects !== undefined && this.failures >= this.opts.maxReconnects) {
-        this.failErr = new PTBError("stream: maxReconnects reached");
-        this.close();
+        this.fail(
+          new StreamError({
+            type: "error",
+            error: { code: "max_reconnects", message: `gave up after ${this.failures} failed reconnects` },
+          }),
+        );
         return;
       }
       const d =
