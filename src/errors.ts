@@ -53,6 +53,14 @@ export class UnauthorizedError extends APIError {
 export class InsufficientCreditsError extends APIError {
   static override readonly defaultCode: string = "insufficient_credits";
 }
+/** HTTP 403 `access_blocked`: the key or account is blocked. */
+export class AccessBlockedError extends APIError {
+  static override readonly defaultCode: string = "access_blocked";
+}
+/** HTTP 409 `idempotency_in_progress`: a request with the same Idempotency-Key is still running. */
+export class IdempotencyInProgressError extends APIError {
+  static override readonly defaultCode: string = "idempotency_in_progress";
+}
 export class NotFoundError extends APIError {
   static override readonly defaultCode: string = "not_found";
 }
@@ -76,9 +84,12 @@ export class ServerError extends APIError {
 /** Error codes the SDK maps to a dedicated class. Other codes from the server still arrive as `APIError.code`. */
 export type ErrorCode =
   | "invalid_params"
+  | "invalid_param"
   | "range_too_large"
   | "unauthorized"
   | "insufficient_credits"
+  | "access_blocked"
+  | "idempotency_in_progress"
   | "not_found"
   | "symbol_not_found"
   | "rate_limited"
@@ -87,9 +98,13 @@ export type ErrorCode =
 /** @internal */
 export const ERROR_CODES: Record<string, typeof APIError> = {
   invalid_params: InvalidParamsError,
+  // Legacy singular spelling from older servers.
+  invalid_param: InvalidParamsError,
   range_too_large: RangeTooLargeError,
   unauthorized: UnauthorizedError,
   insufficient_credits: InsufficientCreditsError,
+  access_blocked: AccessBlockedError,
+  idempotency_in_progress: IdempotencyInProgressError,
   symbol_not_found: SymbolNotFoundError,
   rate_limited: RateLimitedError,
   not_found: NotFoundError,

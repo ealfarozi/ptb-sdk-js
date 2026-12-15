@@ -1,7 +1,9 @@
 export { PTB } from "./client.js";
 export {
+  AccessBlockedError,
   APIError,
   DataPreparingError,
+  IdempotencyInProgressError,
   InsufficientCreditsError,
   InvalidParamsError,
   NotFoundError,

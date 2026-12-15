@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { OPERATIONS } from "../src/endpoints.js";
 import {
   APIError,
+  AccessBlockedError,
   DataPreparingError,
+  IdempotencyInProgressError,
   InsufficientCreditsError,
   InvalidParamsError,
   NotFoundError,
@@ -145,6 +147,9 @@ describe("PTB client", () => {
 
   it.each([
     [400, "invalid_params", InvalidParamsError],
+    [400, "invalid_param", InvalidParamsError],
+    [403, "access_blocked", AccessBlockedError],
+    [409, "idempotency_in_progress", IdempotencyInProgressError],
     [400, "range_too_large", RangeTooLargeError],
     [401, "unauthorized", UnauthorizedError],
     [402, "insufficient_credits", InsufficientCreditsError],

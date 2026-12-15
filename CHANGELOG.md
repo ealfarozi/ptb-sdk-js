@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.3.0 — Unreleased
+## Unreleased
+
+- New typed errors: `AccessBlockedError` (403 `access_blocked`) and `IdempotencyInProgressError` (409 `idempotency_in_progress`).
+- The legacy code `invalid_param` maps to `InvalidParamsError`.
+
+## 0.3.0 — 2026-12-09
 
 Pre-1.0 breaking release: a smaller public surface and one consistent shape for SDK-owned objects.
 Server data (`r.data`, `r.meta`) keeps the API's snake_case wire format; objects the SDK builds are camelCase.

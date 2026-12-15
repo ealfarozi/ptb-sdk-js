@@ -94,7 +94,7 @@ Status 429, 5xx (termasuk 503 `preparing` saat data sedang disiapkan), HTTP 202 
 
 ### Error
 
-`PTBError` → `APIError` (`status`, `code`, `message`, `docsUrl`, `requestId`, `retryAfter`) → `InvalidParamsError`, `RangeTooLargeError`, `UnauthorizedError`, `InsufficientCreditsError`, `NotFoundError`/`SymbolNotFoundError`, `RateLimitedError`, `DataPreparingError`, `ServerError`. Error jaringan dan timeout dilempar sebagai `PTBConnectionError`. Tipe `ErrorCode` berisi kode yang punya kelas sendiri.
+`PTBError` → `APIError` (`status`, `code`, `message`, `docsUrl`, `requestId`, `retryAfter`) → `InvalidParamsError`, `RangeTooLargeError`, `UnauthorizedError`, `InsufficientCreditsError`, `AccessBlockedError` (403), `IdempotencyInProgressError` (409), `NotFoundError`/`SymbolNotFoundError`, `RateLimitedError`, `DataPreparingError`, `ServerError`. Error jaringan dan timeout dilempar sebagai `PTBConnectionError`. Tipe `ErrorCode` berisi kode yang punya kelas sendiri.
 
 ```ts
 try { await ptb.stocks.quote("XXXX"); }
