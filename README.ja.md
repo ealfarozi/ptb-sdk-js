@@ -1,0 +1,148 @@
+**Bahasa / Language:** [Indonesia](README.md) · [English](README.en.md) · [繁體中文（香港）](README.zh-hk.md) · [简体中文](README.zh-cn.md) · [한국어](README.ko.md) · [日本語](README.ja.md)
+
+# PTB SDK for TypeScript / JavaScript
+
+[![npm](https://img.shields.io/npm/v/ptb-sdk)](https://www.npmjs.com/package/ptb-sdk) [![CI](https://github.com/ealfarozi/ptb-sdk-js/actions/workflows/ci.yml/badge.svg)](https://github.com/ealfarozi/ptb-sdk-js/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+**PTB Public API** 公式 TypeScript/JavaScript SDK：インドネシア証券取引所の株式データと分析（REST + WebSocket）。
+
+ドキュメント：https://developers.papertobillion.com
+
+---
+
+### インストール
+
+```bash
+npm install ptb-sdk
+```
+
+Node.js 18+（組み込みの `fetch` を使用）。パッケージは ESM + CommonJS で、型を同梱しています。
+
+WebSocket（`Stream`）を使う場合は `ws` もインストールしてください（任意の peer dependency、最初の接続時に読み込まれます）：
+
+```bash
+npm install ptb-sdk ws
+```
+
+### クイックスタート
+
+API key は環境変数に保存してください。key をコードに書かず、ブラウザでも使わないでください。key が一般に公開されてしまいます。
+
+```bash
+export PTB_API_KEY=ptbk_live_...
+```
+
+```ts
+import { PTB } from "ptb-sdk";
+
+const ptb = new PTB(); // PTB_API_KEY を読み込む
+const q = await ptb.stocks.quote("BBCA");
+console.log(q.data?.last);
+console.log(q.billing.charged, q.billing.remaining); // 消費クレジットと残高（billing ブロック + X-PTB-Credits-* ヘッダー）
+console.log(q.body); // サーバーから届いたままの生の body（snake_case）
+```
+
+### 全エンドポイント
+
+| Path | Method |
+|---|---|
+| `GET /stocks/{symbol}/trades` | `ptb.stocks.trades("BBCA", { date })` |
+| `GET /stocks/{symbol}/brokers/summary` | `ptb.stocks.brokersSummary("BBCA", {...})` |
+| `GET /market/net-flow` | `ptb.market.netFlow({...})` |
+| `GET /indices/{code}` | `ptb.indices.get("IHSG", { interval: "1d" })` |
+| `GET /compare` | `ptb.compare({ symbols: ["BBCA", "BBRI"] })` |
+| `POST /quota/estimate` | `ptb.quota.estimate({ items: [{ id: "a", path: "/stocks/BBCA/trades", params: { date: "2026-11-27" } }] })` |
+| `POST /batch` | `ptb.batch({ items: [...], max_credits: 50 })` |
+
+SDK は 70 個の operation をカバーします。各 method には専用の `...Params` 型と `data` 型があります（例：`StocksSymbolTradesDataItem`）。
+
+規約：
+
+- **サーバーのデータフィールドは snake_case のまま**です（`r.data`、`r.meta`、`r.body`）。これが API の契約だからです。SDK 独自のオブジェクト（`r.billing`、`r.rateLimit`、オプション）は camelCase を使います。
+- **日付と時刻は常に ISO 8601 文字列**です（`"2026-12-01"`、`"2026-12-01T09:00:22+07:00"`、WIB）。`Date` に変換されることはありません。取引所のタイムゾーンがずれないようにするための恒久的な決定です。
+- **必須パラメータ**は API に従います：`compare` と `radar.technical` では `symbols` が必須です（`compare` は 2–5 銘柄、`radar.technical` は最大 50）。リスト型パラメータ（`symbols`、`fields`）はカンマ区切りの文字列または配列を受け付けます。
+- `batch` と `quota.estimate`：各 item には一意の `id` が必要で、`params` の値は文字列でなければなりません。`r.data.status` は `COMPLETE`、`PARTIAL`、`FAILED` のいずれかで、各 `r.data.results[i]` には `id`、`status`、`credits_charged`、続いて `data`/`meta` または `error` が入ります。
+
+### ページング
+
+```ts
+for await (const t of ptb.stocks.tradesIter("BBCA", { date: "2026-11-26" })) {
+  // meta.next_cursor をたどる、1 ページ 1,000 行（1 クレジット）
+}
+```
+
+Request オプションはページごとに引き継がれます：`signal` はすべてのページへ、`ifNoneMatch` は最初のページのみ（304 なら行なしで反復が終了）、`idempotencyKey` は `${key}:${ページ}` になります。
+
+1 ページあたり 1 クレジットの料金が適用されますが、本日のセッションの約定データ（`trades`、`trades/summary`、`orderflow`、`big-trades`、`volume-profile`、`auction`、`flow-summary`、`pressure`）は例外です：未払いの約定 1,000 件あたり 5 クレジット（request ごとに最低 5）が課金され、支払い済みの約定はアカウント + 銘柄 + 日単位で共有されます。
+
+### クレジット、ETag、304
+
+```ts
+const a = await ptb.market.netFlow();
+const b = await ptb.market.netFlow({}, { ifNoneMatch: a.etag });
+if (b.notModified) {
+  // 304、0 クレジット、data = null
+}
+```
+
+`r.rateLimit` には `limit`、`remaining`、`reset` が入ります。
+
+### リトライと冪等性
+
+ステータス 429、5xx（データ準備中の 503 `preparing` を含む）、HTTP 202（サーバーがデータ準備中にも使用）、ネットワークエラーは、指数バックオフ + jitter で自動的にリトライされます（`maxRetries: 3`）。`Retry-After` には正確に従います。すべての request（GET と POST）に、リトライ間で同一の `Idempotency-Key` が自動で付与されます。`{ signal }` はリトライなしで request を中止し、`timeoutMs` は試行ごとに適用されます。独自の key は `{ idempotencyKey }` で渡せます。
+
+### エラー
+
+`PTBError` → `APIError`（`status`、`code`、`message`、`docsUrl`、`requestId`、`retryAfter`）→ `InvalidParamsError`、`RangeTooLargeError`、`UnauthorizedError`、`InsufficientCreditsError`、`NotFoundError`/`SymbolNotFoundError`、`RateLimitedError`、`DataPreparingError`、`ServerError`。ネットワークエラーとタイムアウトは `PTBConnectionError` として投げられます。`ErrorCode` 型には専用クラスを持つコードが含まれます。
+
+```ts
+try { await ptb.stocks.quote("XXXX"); }
+catch (e) { if (e instanceof SymbolNotFoundError) console.log(e.code, e.requestId); }
+```
+
+### WebSocket
+
+```ts
+import { Stream } from "ptb-sdk";
+
+const s = new Stream();
+s.subscribe("trades", ["BBCA", "BBRI"]);
+s.subscribe("trades", ["TLKM"], { backlog: 1000 }); // 初期データ：直近 1,000 件の約定のみ
+s.subscribe("orderflow", ["BBCA"], { tf: "1m" });
+for await (const m of s) {
+  if (m.type === "event") console.log(m.symbol, m.seq, m.data);
+}
+```
+
+接続が切れると、SDK はバックオフしながら再接続し、すべての channel に再度 `subscribe` します。銘柄ごとの最後の `seq` から `resume` されるのは `trades` channel のみです（再送された約定は 1,000 件あたり 5 クレジット）。他の channel は単に再購読され、リアルタイムデータから続きます。channel ごとの料金は `spec/asyncapi.json` に記載されています。例えば `picks` は 1 分あたり 1 クレジット（購読は 1 つ、`symbols` なし）、`bookevents` は銘柄ごとに 1 秒あたり 5 クレジットで、初期データも resume もありません。接続がアイドル状態のときは `ping` を送ります。`for await` のほか、コールバック `s.on(msg => ...)` も使えます。`maxReconnects` を指定すると、上限を超えた後に iterator が `StreamError`（`code: "max_reconnects"`）で reject されます。key が拒否されると `StreamError` `unauthorized` になります。`s.connects`（読み取り専用）は成功した接続数を数えます。
+
+### その他
+
+- `ptb.raw("GET", "/market/eod", { date: "2026-11-26" })` は生の `Response` を返します（パースもリトライもなし）。
+- `ptb.request("GET", "/path-baru")` は SDK にまだないエンドポイントを呼び出します。
+- クライアントオプション：`apiKey`、`baseUrl`、`timeoutMs`、`maxRetries`、`backoffBaseMs`、`backoffMaxMs`、`fetch`、`headers`、`userAgent`。環境変数 `PTB_BASE_URL` と `PTB_STREAM_URL` も読み込みます。key をクライアントオブジェクトから読み戻すことはできません。
+- 0.2.x からのアップグレード：[CHANGELOG](CHANGELOG.md#030--unreleased) を参照してください。
+
+完全な例は [`examples/`](examples) にあります。
+
+---
+
+## 開発
+
+```bash
+npm ci
+npx @stoplight/prism-cli@5.14.2 mock -p 4010 spec/openapi.json &   # mock server from the contract
+PTB_MOCK_URL=http://127.0.0.1:4010 npm test
+npm run lint && npm run build
+npm run generate   # after spec/ changes
+```
+
+`src/version.ts` は `package.json` から生成されます（`npm run build` と `npm version` が更新し、両者の一致はテストで確認されます）。
+
+`src/endpoints.ts` は `spec/openapi.json` から生成されます。最新でない場合、CI は失敗します。
+
+この SDK は薄いクライアントにすぎず、PTB の分析ロジックは含みません。市場データは情報であり、投資助言ではありません。
+
+## ライセンス
+
+MIT
