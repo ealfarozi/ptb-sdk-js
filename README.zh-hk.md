@@ -54,7 +54,7 @@ console.log(q.body); // 伺服器原樣傳回的 body（snake_case）
 | `POST /quota/estimate` | `ptb.quota.estimate({ items: [{ id: "a", path: "/stocks/BBCA/trades", params: { date: "2026-11-27" } }] })` |
 | `POST /batch` | `ptb.batch({ items: [...], max_credits: 50 })` |
 
-SDK 涵蓋 70 個操作。每個 method 都有自己的 `...Params` 型別及 `data` 型別，例如 `StocksSymbolTradesDataItem`。
+SDK 涵蓋 86 個操作。每個 method 都有自己的 `...Params` 型別及 `data` 型別，例如 `StocksSymbolTradesDataItem`。
 
 慣例：
 
@@ -62,6 +62,23 @@ SDK 涵蓋 70 個操作。每個 method 都有自己的 `...Params` 型別及 `d
 - **日期和時間一律是 ISO 8601 字串**（`"2026-12-01"`、`"2026-12-01T09:00:22+07:00"`，WIB），永遠不會轉換成 `Date`。這是永久決定，確保交易所時區不會偏移。
 - **必填參數**依從 API：`compare` 及 `radar.technical` 必須提供 `symbols`（`compare` 2–5 個代號，`radar.technical` 最多 50 個）。列表參數（`symbols`、`fields`）接受以逗號分隔的字串或陣列。
 - `batch` 及 `quota.estimate`：每個 item 必須有唯一的 `id`；`params` 的值必須是字串。`r.data.status` 為 `COMPLETE`、`PARTIAL` 或 `FAILED`；每個 `r.data.results[i]` 包含 `id`、`status`、`credits_charged`，然後是 `data`/`meta` 或 `error`。
+
+### 會員功能
+
+`ptb.me.*` 方法讀取及修改 API 密鑰所屬帳戶的資料（Watchlist、Alert Autopilot、通知、圖表測驗、Journal），存取規則與網頁版及 MCP 相同。Prime 已到期且沒有代幣的帳戶在續期前會收到 403；Journal 及測驗只限有效 Prime 會員及員工。每次呼叫 1 Kredit，被拒絕的請求不扣費。每則 Alert Autopilot 通知扣 2 個 Play 代幣，因此建立或恢復時必須傳 `acceptCost: true`。
+
+```ts
+await ptb.me.updateWatchlist({ action: "add", symbols: ["BBCA", "TLKM"] });
+await ptb.me.alerts({ symbol: "BBCA" });
+await ptb.me.createAlert({ kind: "price", symbol: "BBCA", condition: "crossing_down",
+  price: 7000, expiresDays: 7, acceptCost: true });
+await ptb.me.notifications({ unreadOnly: true });
+await ptb.me.journal("theses");                                // 論點列表
+await ptb.me.updateJournal("theses/<id>", { reason: "..." });  // 容許 "/"，拒絕 ".."
+await ptb.guide.get();                                         // 功能指南，0 Kredit
+```
+
+Journal 路徑可以包含 `/`（例如 `theses/<id>`、`daily/2026-12-16`），傳送時不轉義。空段、`.`、`..`，或字母、數字、`_`、`-`、`.` 以外的字元會在發出請求前以 `TypeError` 拒絕。其他新端點：`screener.brokers`、`reference.extremeResults`。
 
 ### 分頁
 

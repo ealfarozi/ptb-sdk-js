@@ -26,14 +26,17 @@ describe.skipIf(!MOCK)("contract vs Prism mock", () => {
     }
     const args: unknown[] = op.parameters
       .filter((p: any) => p.in === "path")
-      .map((p: any) => p.schema.example ?? "BBCA");
+      // The mock cannot match "/" inside a path parameter (journal "theses/<id>").
+      .map((p: any) => String(p.schema.example ?? "BBCA").split("/")[0]);
     if (op.requestBody) args.push(op.requestBody.content["application/json"].example ?? {});
+    // Writes always take a body; the mock rejects one the spec does not declare.
+    else if (["POST", "PUT", "PATCH"].includes(method)) args.push(undefined);
     const q: Record<string, unknown> = {};
     for (const p of op.parameters) if (p.in === "query" && p.required) q[p.name] = p.schema.example ?? "BBCA,BBRI";
     args.push(q);
     const r = await fn.apply(target, args);
     expect(r.status).toBe(200);
-    expect(r.data).not.toBeNull();
+    if (method !== "DELETE") expect(r.data).not.toBeNull(); // DELETE /me/alerts/{id} answers data: null
     // /quota/estimate is free and carries no billing block; the credit header is always present.
     expect(r.billing.charged).toBeDefined();
   });

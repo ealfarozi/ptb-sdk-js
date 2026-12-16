@@ -259,7 +259,7 @@ describe("PTB client", () => {
     expect(r.billing.charged).toBe(1);
   });
 
-  it("covers all 70 operations", () => {
-    expect(Object.keys(OPERATIONS)).toHaveLength(70);
+  it("covers all 86 operations", () => {
+    expect(Object.keys(OPERATIONS)).toHaveLength(86);
   });
 });

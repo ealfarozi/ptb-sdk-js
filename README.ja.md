@@ -54,7 +54,7 @@ console.log(q.body); // サーバーから届いたままの生の body（snake_
 | `POST /quota/estimate` | `ptb.quota.estimate({ items: [{ id: "a", path: "/stocks/BBCA/trades", params: { date: "2026-11-27" } }] })` |
 | `POST /batch` | `ptb.batch({ items: [...], max_credits: 50 })` |
 
-SDK は 70 個の operation をカバーします。各 method には専用の `...Params` 型と `data` 型があります（例：`StocksSymbolTradesDataItem`）。
+SDK は 86 個の operation をカバーします。各 method には専用の `...Params` 型と `data` 型があります（例：`StocksSymbolTradesDataItem`）。
 
 規約：
 
@@ -62,6 +62,23 @@ SDK は 70 個の operation をカバーします。各 method には専用の `
 - **日付と時刻は常に ISO 8601 文字列**です（`"2026-12-01"`、`"2026-12-01T09:00:22+07:00"`、WIB）。`Date` に変換されることはありません。取引所のタイムゾーンがずれないようにするための恒久的な決定です。
 - **必須パラメータ**は API に従います：`compare` と `radar.technical` では `symbols` が必須です（`compare` は 2–5 銘柄、`radar.technical` は最大 50）。リスト型パラメータ（`symbols`、`fields`）はカンマ区切りの文字列または配列を受け付けます。
 - `batch` と `quota.estimate`：各 item には一意の `id` が必要で、`params` の値は文字列でなければなりません。`r.data.status` は `COMPLETE`、`PARTIAL`、`FAILED` のいずれかで、各 `r.data.results[i]` には `id`、`status`、`credits_charged`、続いて `data`/`meta` または `error` が入ります。
+
+### メンバー機能
+
+`ptb.me.*` メソッドは API キー所有者のアカウントのデータ（Watchlist、Alert Autopilot、通知、チャートクイズ、Journal）を読み書きします。アクセスルールは Web と MCP と同じです。Prime が終了しトークンのないアカウントは更新まで 403 になります。Journal とクイズは有効な Prime とスタッフのみ。1 ヒット 1 Kredit、拒否されたリクエストは課金されません。Alert Autopilot の通知は 1 件ごとに Play トークン 2 枚を消費するため、作成・再開時は `acceptCost: true` が必須です。
+
+```ts
+await ptb.me.updateWatchlist({ action: "add", symbols: ["BBCA", "TLKM"] });
+await ptb.me.alerts({ symbol: "BBCA" });
+await ptb.me.createAlert({ kind: "price", symbol: "BBCA", condition: "crossing_down",
+  price: 7000, expiresDays: 7, acceptCost: true });
+await ptb.me.notifications({ unreadOnly: true });
+await ptb.me.journal("theses");                                // テーシス一覧
+await ptb.me.updateJournal("theses/<id>", { reason: "..." });  // "/" 可、".." は拒否
+await ptb.guide.get();                                         // 機能ガイド、0 Kredit
+```
+
+Journal のパスには `/` を含められ（例: `theses/<id>`、`daily/2026-12-16`）、エスケープせずに送信されます。空、`.`、`..` のセグメントや、英数字・`_`・`-`・`.` 以外の文字はリクエスト前に `TypeError` で拒否されます。その他の新エンドポイント: `screener.brokers`、`reference.extremeResults`。
 
 ### ページング
 
