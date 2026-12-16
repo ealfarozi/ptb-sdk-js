@@ -54,7 +54,7 @@ console.log(q.body); // raw body exactly as sent by the server (snake_case)
 | `POST /quota/estimate` | `ptb.quota.estimate({ items: [{ id: "a", path: "/stocks/BBCA/trades", params: { date: "2026-11-27" } }] })` |
 | `POST /batch` | `ptb.batch({ items: [...], max_credits: 50 })` |
 
-The SDK covers 70 operations. Every method has its own `...Params` type and `data` type, for example `StocksSymbolTradesDataItem`.
+The SDK covers 86 operations. Every method has its own `...Params` type and `data` type, for example `StocksSymbolTradesDataItem`.
 
 Conventions:
 
@@ -62,6 +62,23 @@ Conventions:
 - **Dates and times are always ISO 8601 strings** (`"2026-12-01"`, `"2026-12-01T09:00:22+07:00"`, WIB) and will never be converted to `Date`. This is a permanent decision so the exchange time zone never shifts.
 - **Required parameters** follow the API: `compare` and `radar.technical` require `symbols` (`compare` 2–5 codes, `radar.technical` max 50). List parameters (`symbols`, `fields`) accept a comma-separated string or an array.
 - `batch` and `quota.estimate`: every item needs a unique `id`; `params` values must be strings. `r.data.status` is `COMPLETE`, `PARTIAL`, or `FAILED`; each `r.data.results[i]` contains `id`, `status`, `credits_charged`, then `data`/`meta` or `error`.
+
+### Member features
+
+`ptb.me.*` methods read and change the data of the account that owns the API key (Watchlist, Alert Autopilot, notifications, chart quiz, Journal), with the same access rules as the web app and MCP. An account whose Prime ended and that has no tokens gets 403 until renewed; Journal and quiz are for active Prime and staff only. 1 Kredit per hit; refused requests are not charged. Every Alert Autopilot notification costs 2 Play tokens, so `acceptCost: true` is required to create or resume one.
+
+```ts
+await ptb.me.updateWatchlist({ action: "add", symbols: ["BBCA", "TLKM"] });
+await ptb.me.alerts({ symbol: "BBCA" });
+await ptb.me.createAlert({ kind: "price", symbol: "BBCA", condition: "crossing_down",
+  price: 7000, expiresDays: 7, acceptCost: true });
+await ptb.me.notifications({ unreadOnly: true });
+await ptb.me.journal("theses");                                // list theses
+await ptb.me.updateJournal("theses/<id>", { reason: "..." });  // "/" allowed, ".." rejected
+await ptb.guide.get();                                         // feature guide, 0 Kredit
+```
+
+A journal path may contain `/` (e.g. `theses/<id>`, `daily/2026-12-16`) and is sent unescaped. Empty, `.` and `..` segments, or characters other than letters, digits, `_`, `-`, `.`, are rejected with `TypeError` before any request. Other new endpoints: `screener.brokers`, `reference.extremeResults`.
 
 ### Paging
 
@@ -89,7 +106,7 @@ if (b.notModified) {
 
 ### Retry and idempotency
 
-Status 429, 5xx (including 503 `preparing` while data is being prepared), HTTP 202 (also used by the server while preparing data), and network errors are retried automatically (`maxRetries: 3`) with exponential backoff + jitter. `Retry-After` is followed exactly. Every request (GET and POST) carries an automatic `Idempotency-Key` that stays the same on every retry. `{ signal }` aborts a request without retry; `timeoutMs` applies per attempt. You can pass your own key via `{ idempotencyKey }`.
+Status 429, 5xx (including 503 `preparing` while data is being prepared), HTTP 202 (also used by the server while preparing data), and network errors are retried automatically (`maxRetries: 3`) with exponential backoff + jitter. `Retry-After` is followed exactly. Every request (GET, POST, PUT, PATCH, DELETE) carries an automatic `Idempotency-Key` that stays the same on every retry. `{ signal }` aborts a request without retry; `timeoutMs` applies per attempt. You can pass your own key via `{ idempotencyKey }`.
 
 ### Errors
 

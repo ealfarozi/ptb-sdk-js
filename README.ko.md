@@ -54,7 +54,7 @@ console.log(q.body); // 서버가 보낸 그대로의 원시 body (snake_case)
 | `POST /quota/estimate` | `ptb.quota.estimate({ items: [{ id: "a", path: "/stocks/BBCA/trades", params: { date: "2026-11-27" } }] })` |
 | `POST /batch` | `ptb.batch({ items: [...], max_credits: 50 })` |
 
-SDK는 70개 operation을 다룹니다. 모든 method에는 고유한 `...Params` 타입과 `data` 타입이 있습니다(예: `StocksSymbolTradesDataItem`).
+SDK는 86개 operation을 다룹니다. 모든 method에는 고유한 `...Params` 타입과 `data` 타입이 있습니다(예: `StocksSymbolTradesDataItem`).
 
 규칙:
 
@@ -62,6 +62,23 @@ SDK는 70개 operation을 다룹니다. 모든 method에는 고유한 `...Params
 - **날짜와 시간은 항상 ISO 8601 문자열입니다**(`"2026-12-01"`, `"2026-12-01T09:00:22+07:00"`, WIB). `Date`로 변환되지 않으며, 거래소 시간대가 어긋나지 않도록 한 영구적인 결정입니다.
 - **필수 파라미터**는 API를 따릅니다: `compare`와 `radar.technical`은 `symbols`가 필수입니다(`compare`는 2–5개 코드, `radar.technical`은 최대 50개). 목록 파라미터(`symbols`, `fields`)는 쉼표로 구분된 문자열 또는 배열을 받습니다.
 - `batch`와 `quota.estimate`: 모든 item에 고유한 `id`가 필요하며, `params` 값은 문자열이어야 합니다. `r.data.status`는 `COMPLETE`, `PARTIAL`, `FAILED` 중 하나이고, 각 `r.data.results[i]`에는 `id`, `status`, `credits_charged`, 그리고 `data`/`meta` 또는 `error`가 들어 있습니다.
+
+### 회원 기능
+
+`ptb.me.*` 메서드는 API 키 소유 계정의 데이터(Watchlist, Alert Autopilot, 알림, 차트 퀴즈, Journal)를 읽고 변경합니다. 접근 규칙은 웹 및 MCP와 같습니다. Prime이 끝났고 토큰이 없는 계정은 갱신할 때까지 403을 받습니다. Journal과 퀴즈는 활성 Prime과 스태프 전용입니다. 히트당 1 Kredit이며 거부된 요청은 차감되지 않습니다. Alert Autopilot 알림은 건당 Play 토큰 2개가 차감되므로 생성·재개 시 `acceptCost: true`가 필요합니다.
+
+```ts
+await ptb.me.updateWatchlist({ action: "add", symbols: ["BBCA", "TLKM"] });
+await ptb.me.alerts({ symbol: "BBCA" });
+await ptb.me.createAlert({ kind: "price", symbol: "BBCA", condition: "crossing_down",
+  price: 7000, expiresDays: 7, acceptCost: true });
+await ptb.me.notifications({ unreadOnly: true });
+await ptb.me.journal("theses");                                // 테시스 목록
+await ptb.me.updateJournal("theses/<id>", { reason: "..." });  // "/" 허용, ".." 거부
+await ptb.guide.get();                                         // 기능 가이드, 0 Kredit
+```
+
+Journal 경로에는 `/`를 넣을 수 있으며(예: `theses/<id>`, `daily/2026-12-16`) 이스케이프 없이 전송됩니다. 빈 세그먼트, `.`, `..`, 또는 영문자·숫자·`_`·`-`·`.` 이외의 문자는 요청 전에 `TypeError`로 거부됩니다. 그 밖의 새 엔드포인트: `screener.brokers`, `reference.extremeResults`.
 
 ### 페이징
 
@@ -89,7 +106,7 @@ if (b.notModified) {
 
 ### 재시도와 멱등성
 
-상태 429, 5xx(데이터 준비 중의 503 `preparing` 포함), HTTP 202(서버가 데이터를 준비할 때도 사용), 네트워크 오류는 지수 백오프 + jitter로 자동 재시도됩니다(`maxRetries: 3`). `Retry-After`는 정확히 따릅니다. 모든 request(GET과 POST)에는 재시도마다 동일한 `Idempotency-Key`가 자동으로 붙습니다. `{ signal }`은 재시도 없이 request를 취소하고, `timeoutMs`는 시도마다 적용됩니다. `{ idempotencyKey }`로 직접 key를 줄 수 있습니다.
+상태 429, 5xx(데이터 준비 중의 503 `preparing` 포함), HTTP 202(서버가 데이터를 준비할 때도 사용), 네트워크 오류는 지수 백오프 + jitter로 자동 재시도됩니다(`maxRetries: 3`). `Retry-After`는 정확히 따릅니다. 모든 request(GET, POST, PUT, PATCH, DELETE)에는 재시도마다 동일한 `Idempotency-Key`가 자동으로 붙습니다. `{ signal }`은 재시도 없이 request를 취소하고, `timeoutMs`는 시도마다 적용됩니다. `{ idempotencyKey }`로 직접 key를 줄 수 있습니다.
 
 ### 오류
 

@@ -126,7 +126,7 @@ export class Transport {
       Authorization: `Bearer ${this.#apiKey}`,
     };
     if (!(globalThis as { window?: unknown }).window) h["User-Agent"] = this.userAgent;
-    if (method === "POST") h["Content-Type"] = "application/json";
+    if (method === "POST" || method === "PUT" || method === "PATCH") h["Content-Type"] = "application/json";
     // One key per logical call (GET included), reused on every retry of that call.
     h["Idempotency-Key"] = idemKey ?? opts.idempotencyKey ?? uuid();
     if (opts.ifNoneMatch) h["If-None-Match"] = opts.ifNoneMatch;

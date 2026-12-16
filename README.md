@@ -57,7 +57,7 @@ console.log(q.body); // body mentah persis dari server (snake_case)
 | `POST /quota/estimate` | `ptb.quota.estimate({ items: [{ id: "a", path: "/stocks/BBCA/trades", params: { date: "2026-11-27" } }] })` |
 | `POST /batch` | `ptb.batch({ items: [...], max_credits: 50 })` |
 
-SDK mencakup 70 operasi. Setiap method punya tipe `...Params` dan tipe `data` sendiri, misalnya `StocksSymbolTradesDataItem`.
+SDK mencakup 86 operasi. Setiap method punya tipe `...Params` dan tipe `data` sendiri, misalnya `StocksSymbolTradesDataItem`.
 
 Konvensi:
 
@@ -65,6 +65,23 @@ Konvensi:
 - **Tanggal dan waktu selalu string ISO 8601** (`"2026-12-01"`, `"2026-12-01T09:00:22+07:00"`, WIB) dan tidak akan diubah menjadi `Date`. Ini keputusan permanen supaya zona waktu bursa tidak bergeser.
 - **Parameter wajib** mengikuti API: `compare` dan `radar.technical` wajib `symbols` (`compare` 2–5 kode, `radar.technical` maks 50). Parameter berisi daftar (`symbols`, `fields`) menerima string dipisah koma atau array.
 - `batch` dan `quota.estimate`: setiap item wajib `id` unik; nilai `params` harus string. `r.data.status` bernilai `COMPLETE`, `PARTIAL`, atau `FAILED`; tiap `r.data.results[i]` berisi `id`, `status`, `credits_charged`, lalu `data`/`meta` atau `error`.
+
+### Fitur member
+
+Method `ptb.me.*` membaca dan mengubah data milik akun pemilik API key (Watchlist, Alert Autopilot, notifikasi, kuis chart, Jurnal), dengan aturan akses yang sama seperti web dan MCP. Akun yang Prime-nya berakhir dan tidak punya token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. Biaya 1 Kredit per hit; permintaan yang ditolak tidak dipotong. Setiap notifikasi Alert Autopilot memotong 2 token Play, jadi `acceptCost: true` wajib saat membuat atau mengaktifkan lagi.
+
+```ts
+await ptb.me.updateWatchlist({ action: "add", symbols: ["BBCA", "TLKM"] });
+await ptb.me.alerts({ symbol: "BBCA" });
+await ptb.me.createAlert({ kind: "price", symbol: "BBCA", condition: "crossing_down",
+  price: 7000, expiresDays: 7, acceptCost: true });
+await ptb.me.notifications({ unreadOnly: true });
+await ptb.me.journal("theses");                                // daftar tesis
+await ptb.me.updateJournal("theses/<id>", { reason: "..." });  // "/" boleh, ".." ditolak
+await ptb.guide.get();                                         // panduan fitur, 0 Kredit
+```
+
+Path jurnal boleh berisi `/` (mis. `theses/<id>`, `daily/2026-12-16`) dan dikirim tanpa di-escape. Segmen kosong, `.`, `..`, atau karakter selain huruf, angka, `_`, `-`, `.` ditolak dengan `TypeError` sebelum request dikirim. Endpoint baru lain: `screener.brokers`, `reference.extremeResults`.
 
 ### Paging
 
@@ -92,7 +109,7 @@ if (b.notModified) {
 
 ### Retry dan idempotency
 
-Status 429, 5xx (termasuk 503 `preparing` saat data sedang disiapkan), HTTP 202 (server juga memakainya saat data disiapkan), dan error jaringan diulang otomatis (`maxRetries: 3`) dengan backoff eksponensial + jitter. `Retry-After` diikuti persis. Setiap request (GET dan POST) membawa `Idempotency-Key` otomatis yang sama di setiap retry. `{ signal }` membatalkan request tanpa retry; `timeoutMs` berlaku per percobaan. Kunci sendiri bisa diberikan lewat `{ idempotencyKey }`.
+Status 429, 5xx (termasuk 503 `preparing` saat data sedang disiapkan), HTTP 202 (server juga memakainya saat data disiapkan), dan error jaringan diulang otomatis (`maxRetries: 3`) dengan backoff eksponensial + jitter. `Retry-After` diikuti persis. Setiap request (GET, POST, PUT, PATCH, DELETE) membawa `Idempotency-Key` otomatis yang sama di setiap retry. `{ signal }` membatalkan request tanpa retry; `timeoutMs` berlaku per percobaan. Kunci sendiri bisa diberikan lewat `{ idempotencyKey }`.
 
 ### Error
 
@@ -151,7 +168,7 @@ console.log(q.data?.last, q.billing.charged, q.billing.remaining);
 
 ### Features
 
-- **Every `/v1` endpoint** as a typed method (`ptb.stocks.*`, `ptb.market.*`, ...), with generated `...Params` and response types (70 operations). List parameters (`symbols`, `fields`) accept a comma-separated string or an array. Required parameters follow the API (e.g. `symbols` on `compare` and `radar.technical`).
+- **Every `/v1` endpoint** as a typed method (`ptb.stocks.*`, `ptb.market.*`, ...), with generated `...Params` and response types (86 operations). List parameters (`symbols`, `fields`) accept a comma-separated string or an array. Required parameters follow the API (e.g. `symbols` on `compare` and `radar.technical`).
 - **Conventions:** server data (`r.data`, `r.meta`, raw `r.body`) keeps the API's snake_case; SDK-owned objects (`r.billing`, `r.rateLimit`, options) are camelCase. **Dates and times are always ISO 8601 strings** (WIB) and will stay that way; the SDK never converts them to `Date`.
 - **Batch:** `batch({ items, max_credits })` / `quota.estimate({ items })` are typed; items need a unique `id` and string `params`. `r.data` is `{ status: "COMPLETE" | "PARTIAL" | "FAILED", results }`.
 - **Paging:** `*Iter` async generators follow `meta.next_cursor` (1,000 rows and 1 Kredit per page) and forward `signal` (every page), `ifNoneMatch` (first page) and `idempotencyKey` (as `${key}:${page}`). Exception: today's trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`) is billed 5 Kredit per 1,000 not-yet-paid trades (minimum 5 per request), shared per account + symbol + day.
@@ -164,6 +181,23 @@ console.log(q.data?.last, q.billing.charged, q.billing.remaining);
 - **Upgrading from 0.2.x:** see the [CHANGELOG](CHANGELOG.md).
 
 See [`examples/`](examples).
+
+### Member features
+
+`ptb.me.*` methods read and change the data of the account that owns the API key (Watchlist, Alert Autopilot, notifications, chart quiz, Journal), with the same access rules as the web app and MCP. An account whose Prime ended and that has no tokens gets 403 until renewed; Journal and quiz are for active Prime and staff only. 1 Kredit per hit; refused requests are not charged. Every Alert Autopilot notification costs 2 Play tokens, so `acceptCost: true` is required to create or resume one.
+
+```ts
+await ptb.me.updateWatchlist({ action: "add", symbols: ["BBCA", "TLKM"] });
+await ptb.me.alerts({ symbol: "BBCA" });
+await ptb.me.createAlert({ kind: "price", symbol: "BBCA", condition: "crossing_down",
+  price: 7000, expiresDays: 7, acceptCost: true });
+await ptb.me.notifications({ unreadOnly: true });
+await ptb.me.journal("theses");                                // list theses
+await ptb.me.updateJournal("theses/<id>", { reason: "..." });  // "/" allowed, ".." rejected
+await ptb.guide.get();                                         // feature guide, 0 Kredit
+```
+
+A journal path may contain `/` (e.g. `theses/<id>`, `daily/2026-12-16`) and is sent unescaped. Empty, `.` and `..` segments, or characters other than letters, digits, `_`, `-`, `.`, are rejected with `TypeError` before any request. Other new endpoints: `screener.brokers`, `reference.extremeResults`.
 
 ---
 

@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-16
 
+- Spec synced with the Public API of 2026-12-16: 16 new operations.
+- Member features (`/me`), for the account that owns the API key and with the same access rules as the web app and MCP: an account whose Prime ended and that has no tokens gets 403 until renewed; Journal and quiz are for active Prime and staff only. 1 Kredit per hit; refused requests are not charged.
+  - Watchlist: `me.updateWatchlist(body)`.
+  - Alert Autopilot: `me.alerts()`, `me.createAlert(body)`, `me.updateAlert(id, body)`, `me.deleteAlert(id)`.
+  - Notifications: `me.notifications()`, `me.markNotificationsRead(body)`.
+  - Chart quiz: `me.createEpisode(body)`, `me.revealEpisode(id, body)`.
+  - Journal: `me.journal(path)`, `me.createJournal(path, body)`, `me.updateJournal(path, body)`, `me.deleteJournal(path)`. `path` may contain `/` (e.g. `theses/<id>`) and is sent unescaped; empty, `.` and `..` segments and characters other than letters, digits, `_`, `-`, `.` throw `TypeError` before any request.
+- `guide.get()` (`GET /guide`, 0 Kredit), `screener.brokers({ from, to })`, `reference.extremeResults()`.
+- PUT/PATCH/DELETE operations; `Content-Type: application/json` is also sent for PUT and PATCH. Writes take `{ idempotencyKey }` in the options (generated automatically when omitted, reused across retries).
 - New typed errors: `AccessBlockedError` (403 `access_blocked`) and `IdempotencyInProgressError` (409 `idempotency_in_progress`).
 - The legacy code `invalid_param` maps to `InvalidParamsError`.
 

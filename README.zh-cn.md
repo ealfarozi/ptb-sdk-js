@@ -54,7 +54,7 @@ console.log(q.body); // 服务器原样返回的 body（snake_case）
 | `POST /quota/estimate` | `ptb.quota.estimate({ items: [{ id: "a", path: "/stocks/BBCA/trades", params: { date: "2026-11-27" } }] })` |
 | `POST /batch` | `ptb.batch({ items: [...], max_credits: 50 })` |
 
-SDK 覆盖 70 个操作。每个 method 都有自己的 `...Params` 类型和 `data` 类型，例如 `StocksSymbolTradesDataItem`。
+SDK 覆盖 86 个操作。每个 method 都有自己的 `...Params` 类型和 `data` 类型，例如 `StocksSymbolTradesDataItem`。
 
 约定：
 
@@ -62,6 +62,23 @@ SDK 覆盖 70 个操作。每个 method 都有自己的 `...Params` 类型和 `d
 - **日期和时间始终是 ISO 8601 字符串**（`"2026-12-01"`、`"2026-12-01T09:00:22+07:00"`，WIB），永远不会转换为 `Date`。这是永久决定，确保交易所时区不会偏移。
 - **必填参数**遵循 API：`compare` 和 `radar.technical` 必须提供 `symbols`（`compare` 2–5 个代码，`radar.technical` 最多 50 个）。列表参数（`symbols`、`fields`）接受逗号分隔的字符串或数组。
 - `batch` 和 `quota.estimate`：每个 item 必须有唯一的 `id`；`params` 的值必须是字符串。`r.data.status` 为 `COMPLETE`、`PARTIAL` 或 `FAILED`；每个 `r.data.results[i]` 包含 `id`、`status`、`credits_charged`，然后是 `data`/`meta` 或 `error`。
+
+### 会员功能
+
+`ptb.me.*` 方法读取和修改 API 密钥所属账户的数据（Watchlist、Alert Autopilot、通知、图表测验、Journal），访问规则与网页版和 MCP 相同。Prime 已到期且没有代币的账户在续费前返回 403；Journal 和测验仅限有效 Prime 会员和员工。每次调用 1 Kredit，被拒绝的请求不扣费。每条 Alert Autopilot 通知扣 2 个 Play 代币，因此创建或恢复时必须传 `acceptCost: true`。
+
+```ts
+await ptb.me.updateWatchlist({ action: "add", symbols: ["BBCA", "TLKM"] });
+await ptb.me.alerts({ symbol: "BBCA" });
+await ptb.me.createAlert({ kind: "price", symbol: "BBCA", condition: "crossing_down",
+  price: 7000, expiresDays: 7, acceptCost: true });
+await ptb.me.notifications({ unreadOnly: true });
+await ptb.me.journal("theses");                                // 论点列表
+await ptb.me.updateJournal("theses/<id>", { reason: "..." });  // 允许 "/"，拒绝 ".."
+await ptb.guide.get();                                         // 功能指南，0 Kredit
+```
+
+Journal 路径可以包含 `/`（例如 `theses/<id>`、`daily/2026-12-16`），发送时不转义。空段、`.`、`..`，或字母、数字、`_`、`-`、`.` 以外的字符会在发出请求前以 `TypeError` 拒绝。其他新端点：`screener.brokers`、`reference.extremeResults`。
 
 ### 分页
 
@@ -89,7 +106,7 @@ if (b.notModified) {
 
 ### 重试与幂等性
 
-状态 429、5xx（包括数据准备中时的 503 `preparing`）、HTTP 202（服务器准备数据时也会使用）以及网络错误会自动重试（`maxRetries: 3`），采用指数退避 + jitter。`Retry-After` 会被严格遵循。每个 request（GET 和 POST）都自动携带 `Idempotency-Key`，每次重试保持不变。`{ signal }` 会取消 request 且不重试；`timeoutMs` 按每次尝试计算。可以通过 `{ idempotencyKey }` 提供自定义 key。
+状态 429、5xx（包括数据准备中时的 503 `preparing`）、HTTP 202（服务器准备数据时也会使用）以及网络错误会自动重试（`maxRetries: 3`），采用指数退避 + jitter。`Retry-After` 会被严格遵循。每个 request（GET、POST、PUT、PATCH、DELETE）都自动携带 `Idempotency-Key`，每次重试保持不变。`{ signal }` 会取消 request 且不重试；`timeoutMs` 按每次尝试计算。可以通过 `{ idempotencyKey }` 提供自定义 key。
 
 ### 错误
 

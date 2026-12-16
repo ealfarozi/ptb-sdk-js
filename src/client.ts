@@ -28,6 +28,8 @@ export class PTB implements Endpoints {
   readonly picks!: Built["picks"];
   readonly compare!: Built["compare"];
   readonly batch!: Built["batch"];
+  readonly guide!: Built["guide"];
+  readonly screener!: Built["screener"];
 
   constructor(options: ClientOptions = {}) {
     this.#transport = new Transport(options);
