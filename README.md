@@ -109,7 +109,7 @@ if (b.notModified) {
 
 ### Retry dan idempotency
 
-Status 429, 5xx (termasuk 503 `preparing` saat data sedang disiapkan), HTTP 202 (server juga memakainya saat data disiapkan), dan error jaringan diulang otomatis (`maxRetries: 3`) dengan backoff eksponensial + jitter. `Retry-After` diikuti persis. Setiap request (GET dan POST) membawa `Idempotency-Key` otomatis yang sama di setiap retry. `{ signal }` membatalkan request tanpa retry; `timeoutMs` berlaku per percobaan. Kunci sendiri bisa diberikan lewat `{ idempotencyKey }`.
+Status 429, 5xx (termasuk 503 `preparing` saat data sedang disiapkan), HTTP 202 (server juga memakainya saat data disiapkan), dan error jaringan diulang otomatis (`maxRetries: 3`) dengan backoff eksponensial + jitter. `Retry-After` diikuti persis. Setiap request (GET, POST, PUT, PATCH, DELETE) membawa `Idempotency-Key` otomatis yang sama di setiap retry. `{ signal }` membatalkan request tanpa retry; `timeoutMs` berlaku per percobaan. Kunci sendiri bisa diberikan lewat `{ idempotencyKey }`.
 
 ### Error
 

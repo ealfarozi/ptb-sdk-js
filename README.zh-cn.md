@@ -106,7 +106,7 @@ if (b.notModified) {
 
 ### 重试与幂等性
 
-状态 429、5xx（包括数据准备中时的 503 `preparing`）、HTTP 202（服务器准备数据时也会使用）以及网络错误会自动重试（`maxRetries: 3`），采用指数退避 + jitter。`Retry-After` 会被严格遵循。每个 request（GET 和 POST）都自动携带 `Idempotency-Key`，每次重试保持不变。`{ signal }` 会取消 request 且不重试；`timeoutMs` 按每次尝试计算。可以通过 `{ idempotencyKey }` 提供自定义 key。
+状态 429、5xx（包括数据准备中时的 503 `preparing`）、HTTP 202（服务器准备数据时也会使用）以及网络错误会自动重试（`maxRetries: 3`），采用指数退避 + jitter。`Retry-After` 会被严格遵循。每个 request（GET、POST、PUT、PATCH、DELETE）都自动携带 `Idempotency-Key`，每次重试保持不变。`{ signal }` 会取消 request 且不重试；`timeoutMs` 按每次尝试计算。可以通过 `{ idempotencyKey }` 提供自定义 key。
 
 ### 错误
 

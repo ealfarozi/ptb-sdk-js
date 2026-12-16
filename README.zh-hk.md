@@ -106,7 +106,7 @@ if (b.notModified) {
 
 ### 重試及冪等性
 
-狀態 429、5xx（包括數據準備中時的 503 `preparing`）、HTTP 202（伺服器準備數據時亦會使用）及網絡錯誤會自動重試（`maxRetries: 3`），採用指數退避 + jitter。`Retry-After` 會被嚴格遵從。每個 request（GET 及 POST）都自動附帶 `Idempotency-Key`，每次重試保持不變。`{ signal }` 會取消 request 且不重試；`timeoutMs` 按每次嘗試計算。可透過 `{ idempotencyKey }` 提供自訂 key。
+狀態 429、5xx（包括數據準備中時的 503 `preparing`）、HTTP 202（伺服器準備數據時亦會使用）及網絡錯誤會自動重試（`maxRetries: 3`），採用指數退避 + jitter。`Retry-After` 會被嚴格遵從。每個 request（GET、POST、PUT、PATCH、DELETE）都自動附帶 `Idempotency-Key`，每次重試保持不變。`{ signal }` 會取消 request 且不重試；`timeoutMs` 按每次嘗試計算。可透過 `{ idempotencyKey }` 提供自訂 key。
 
 ### 錯誤
 

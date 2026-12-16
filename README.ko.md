@@ -106,7 +106,7 @@ if (b.notModified) {
 
 ### 재시도와 멱등성
 
-상태 429, 5xx(데이터 준비 중의 503 `preparing` 포함), HTTP 202(서버가 데이터를 준비할 때도 사용), 네트워크 오류는 지수 백오프 + jitter로 자동 재시도됩니다(`maxRetries: 3`). `Retry-After`는 정확히 따릅니다. 모든 request(GET과 POST)에는 재시도마다 동일한 `Idempotency-Key`가 자동으로 붙습니다. `{ signal }`은 재시도 없이 request를 취소하고, `timeoutMs`는 시도마다 적용됩니다. `{ idempotencyKey }`로 직접 key를 줄 수 있습니다.
+상태 429, 5xx(데이터 준비 중의 503 `preparing` 포함), HTTP 202(서버가 데이터를 준비할 때도 사용), 네트워크 오류는 지수 백오프 + jitter로 자동 재시도됩니다(`maxRetries: 3`). `Retry-After`는 정확히 따릅니다. 모든 request(GET, POST, PUT, PATCH, DELETE)에는 재시도마다 동일한 `Idempotency-Key`가 자동으로 붙습니다. `{ signal }`은 재시도 없이 request를 취소하고, `timeoutMs`는 시도마다 적용됩니다. `{ idempotencyKey }`로 직접 key를 줄 수 있습니다.
 
 ### 오류
 

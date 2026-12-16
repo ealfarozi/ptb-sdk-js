@@ -106,7 +106,7 @@ if (b.notModified) {
 
 ### リトライと冪等性
 
-ステータス 429、5xx（データ準備中の 503 `preparing` を含む）、HTTP 202（サーバーがデータ準備中にも使用）、ネットワークエラーは、指数バックオフ + jitter で自動的にリトライされます（`maxRetries: 3`）。`Retry-After` には正確に従います。すべての request（GET と POST）に、リトライ間で同一の `Idempotency-Key` が自動で付与されます。`{ signal }` はリトライなしで request を中止し、`timeoutMs` は試行ごとに適用されます。独自の key は `{ idempotencyKey }` で渡せます。
+ステータス 429、5xx（データ準備中の 503 `preparing` を含む）、HTTP 202（サーバーがデータ準備中にも使用）、ネットワークエラーは、指数バックオフ + jitter で自動的にリトライされます（`maxRetries: 3`）。`Retry-After` には正確に従います。すべての request（GET、POST、PUT、PATCH、DELETE）に、リトライ間で同一の `Idempotency-Key` が自動で付与されます。`{ signal }` はリトライなしで request を中止し、`timeoutMs` は試行ごとに適用されます。独自の key は `{ idempotencyKey }` で渡せます。
 
 ### エラー
 

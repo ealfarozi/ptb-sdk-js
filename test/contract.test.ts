@@ -29,8 +29,6 @@ describe.skipIf(!MOCK)("contract vs Prism mock", () => {
       // The mock cannot match "/" inside a path parameter (journal "theses/<id>").
       .map((p: any) => String(p.schema.example ?? "BBCA").split("/")[0]);
     if (op.requestBody) args.push(op.requestBody.content["application/json"].example ?? {});
-    // Writes always take a body; the mock rejects one the spec does not declare.
-    else if (["POST", "PUT", "PATCH"].includes(method)) args.push(undefined);
     const q: Record<string, unknown> = {};
     for (const p of op.parameters) if (p.in === "query" && p.required) q[p.name] = p.schema.example ?? "BBCA,BBRI";
     args.push(q);

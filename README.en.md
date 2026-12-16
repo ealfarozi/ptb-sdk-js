@@ -106,7 +106,7 @@ if (b.notModified) {
 
 ### Retry and idempotency
 
-Status 429, 5xx (including 503 `preparing` while data is being prepared), HTTP 202 (also used by the server while preparing data), and network errors are retried automatically (`maxRetries: 3`) with exponential backoff + jitter. `Retry-After` is followed exactly. Every request (GET and POST) carries an automatic `Idempotency-Key` that stays the same on every retry. `{ signal }` aborts a request without retry; `timeoutMs` applies per attempt. You can pass your own key via `{ idempotencyKey }`.
+Status 429, 5xx (including 503 `preparing` while data is being prepared), HTTP 202 (also used by the server while preparing data), and network errors are retried automatically (`maxRetries: 3`) with exponential backoff + jitter. `Retry-After` is followed exactly. Every request (GET, POST, PUT, PATCH, DELETE) carries an automatic `Idempotency-Key` that stays the same on every retry. `{ signal }` aborts a request without retry; `timeoutMs` applies per attempt. You can pass your own key via `{ idempotencyKey }`.
 
 ### Errors
 
