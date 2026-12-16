@@ -741,7 +741,7 @@ export interface MarketNetFlowDataRowsItem {
 }
 
 export interface MarketForeignFlowData {
-  /** Awal rentang yang dipakai (YYYY-MM-DD); dipotong ke batas 180 hari */
+  /** Awal rentang yang dipakai (YYYY-MM-DD) */
   from?: string;
   /** Net asing seluruh pasar per sesi dalam rentang, terbaru dulu */
   history?: Array<MarketForeignFlowDataHistoryItem>;
@@ -2555,7 +2555,7 @@ export interface MarketMoversParams {
 }
 
 export interface MarketBubblesParams {
-  /** Sesi selesai (YYYY-MM-DD, maks 180 hari, hanya window=1D). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis) */
+  /** Sesi selesai (YYYY-MM-DD, hanya window=1D). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis) */
   date?: string;
   /** Jendela waktu: 1s–30m dan 1H = transaksi dalam N detik/menit terakhir; 1D = sesi hari ini (vs prev); 5D/20D = N sesi terakhir termasuk hari ini (vs close N sesi lalu). Sesi selesai (`date`) hanya 1D */
   window?: "1s" | "5s" | "10s" | "30s" | "1m" | "3m" | "5m" | "15m" | "30m" | "1H" | "1D" | "5D" | "20D";
@@ -2574,7 +2574,7 @@ export interface MarketBubblesParams {
 }
 
 export interface MarketNetFlowParams {
-  /** Sesi selesai (YYYY-MM-DD, maks 180 hari). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis) */
+  /** Sesi selesai (YYYY-MM-DD). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis) */
   date?: string;
   /** Daftar kode saham dipisah koma */
   symbols?: string | string[];
@@ -2671,7 +2671,7 @@ export interface MarketScriplessParams {
 export interface MarketScriplessTopParams {
   /** Dasar peringkat: lot, pct_outstanding, value (per event konversi), atau frequency (per saham, jumlah event konversi) */
   metric?: "lot" | "frequency" | "pct_outstanding" | "value";
-  /** Rentang hari kalender ke belakang dari hari ini: 1D, 7D, 30D, 3M, 6M, YTD (sejak 1 Januari); dipotong ke batas 180 hari */
+  /** Rentang hari kalender ke belakang dari hari ini: 1D, 7D, 30D, 3M, 6M, YTD (sejak 1 Januari) */
   period?: "1D" | "7D" | "30D" | "3M" | "6M" | "YTD";
   /** Jumlah baris peringkat (1–100) */
   limit?: number;
@@ -3383,6 +3383,8 @@ export class QuotaAPI {
 
   /**
    * POST /quota/estimate — Perkiraan biaya sebelum menarik data. Gratis, tetap tercatat di /account/usage dan Console > Pemakaian dengan kredit 0
+   *
+   * Nilai di params boleh string, angka, atau boolean (mis. "limit": 1000 sama dengan "limit": "1000"); objek, array, dan null ditolak.
    *
    * **Kredit:** 0 kredit (tetap kena rate limit)
    */
@@ -4173,7 +4175,7 @@ export class RootAPI {
   /**
    * POST /batch — Banyak request dalam satu panggilan
    *
-   * Biaya = jumlah biaya tiap item; batch sendiri gratis. Item hari ini untuk data Order Flow memakai aturan 5 kredit per 1.000 trade. Kredit ditahan sebesar perkiraan maksimal, item gagal 0 kredit, sisa dikembalikan. Batas item: prepaid 10, Dev 25, Pro 50, Business 100.
+   * Biaya = jumlah biaya tiap item; batch sendiri gratis. Item hari ini untuk data Order Flow memakai aturan 5 kredit per 1.000 trade. Kredit ditahan sebesar perkiraan maksimal, item gagal 0 kredit, sisa dikembalikan. Batas item: prepaid 10, Dev 25, Pro 50, Business 100. Nilai di params boleh string, angka, atau boolean; objek, array, dan null ditolak.
    *
    * **Kredit:** Batch sendiri gratis; biaya = jumlah biaya tiap item (item gagal 0 kredit)
    */
