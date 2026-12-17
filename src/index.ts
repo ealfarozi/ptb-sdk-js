@@ -18,7 +18,7 @@ export {
 export type { APIErrorInit, ErrorCode } from "./errors.js";
 // Types only: the endpoint classes are reached through a PTB instance; buildEndpoints/OPERATIONS stay internal.
 export type * from "./endpoints.js";
-export type { Billing, Meta, PTBResponse, RateLimitInfo } from "./response.js";
+export type { Billing, LiveWindow, Meta, PTBResponse, RateLimitInfo } from "./response.js";
 export { nextCursor } from "./response.js";
 export { CHANNELS, DEFAULT_STREAM_URL, Stream, StreamError } from "./stream.js";
 export type { Channel, StreamErrorMessage, StreamEvent, StreamMessage, StreamOptions } from "./stream.js";

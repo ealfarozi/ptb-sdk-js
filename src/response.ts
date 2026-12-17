@@ -13,7 +13,7 @@ export interface Billing {
   free?: boolean;
   /** Billing rule applied, e.g. "1 kredit per hit". */
   rule?: string;
-  /** New trades billed (live order-flow endpoints): `billing.trades_billed`. */
+  /** @deprecated Legacy `billing.trades_billed`; the API no longer sends it since live REST is billed per hit (0.4.2). Use `meta.live_window`. */
   tradesBilled?: number;
 }
 
@@ -26,7 +26,22 @@ export interface Meta {
   next_cursor?: string | null;
   has_more?: boolean;
   schema_version?: string;
+  /**
+   * Today's session on the trade endpoints (trades, trades/summary, orderflow, big-trades,
+   * volume-profile, auction, flow-summary, pressure): the trades used by this hit (at most 1,000,
+   * 5 Kredit per hit). Fetch older trades with `before_seq: next_before_seq` (5 Kredit per page).
+   */
+  live_window?: LiveWindow;
   [k: string]: unknown;
+}
+
+export interface LiveWindow {
+  from_seq: number;
+  to_seq: number;
+  trades: number;
+  session_trades: number;
+  has_older: boolean;
+  next_before_seq: number | null;
 }
 
 export interface RateLimitInfo {

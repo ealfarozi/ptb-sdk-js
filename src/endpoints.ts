@@ -2639,6 +2639,8 @@ export interface MarketPremarketAuctionParams {
   slot?: string;
   /** Maksimal baris per daftar peringkat (highest_iep_gap, lower_iep_gap, largest_auction_value) */
   limit?: number;
+  /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
+  cursor?: string;
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string | string[];
 }
@@ -2708,6 +2710,8 @@ export interface IndicesActivityParams {
   codes?: string | string[];
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
+  /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
+  cursor?: string;
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string | string[];
 }
@@ -2908,6 +2912,8 @@ export interface StocksSymbolOrderbookParams {
 export interface StocksSymbolOrderflowParams {
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
+  /** Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir */
+  before_seq?: number;
   /** Timeframe bar: detik (s), menit (m), jam (H), atau harian (1D) */
   tf?: "1s" | "5s" | "10s" | "30s" | "1m" | "3m" | "5m" | "15m" | "30m" | "1H" | "1D";
   /** Jam mulai dalam sesi, WIB (HH:MM[:SS]) */
@@ -2927,6 +2933,8 @@ export interface StocksSymbolOrderflowParams {
 export interface StocksSymbolTradesParams {
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
+  /** Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir */
+  before_seq?: number;
   /** Filter sisi agresor: buy (HAKA), sell (HAKI), auction (lelang), all */
   side?: "all" | "buy" | "sell" | "auction";
   /** Jam mulai dalam sesi, WIB (HH:MM[:SS]) */
@@ -2958,6 +2966,8 @@ export interface StocksSymbolTradesParams {
 export interface StocksSymbolTradesSummaryParams {
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
+  /** Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir */
+  before_seq?: number;
   /** Jam mulai dalam sesi, WIB (HH:MM[:SS]) */
   from_time?: string;
   /** Jam akhir dalam sesi, WIB (HH:MM[:SS]) */
@@ -2969,6 +2979,8 @@ export interface StocksSymbolTradesSummaryParams {
 export interface StocksSymbolFlowSummaryParams {
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
+  /** Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir */
+  before_seq?: number;
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string | string[];
 }
@@ -2976,6 +2988,8 @@ export interface StocksSymbolFlowSummaryParams {
 export interface StocksSymbolPressureParams {
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
+  /** Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir */
+  before_seq?: number;
   /** Lebar interval agregasi: 1m, 5m, atau 15m */
   interval?: "1m" | "5m" | "15m";
   /** Baris per halaman */
@@ -2989,6 +3003,8 @@ export interface StocksSymbolPressureParams {
 export interface StocksSymbolBigTradesParams {
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
+  /** Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir */
+  before_seq?: number;
   /** Ambang Big Trade: persentil nilai order agresor sesi ini */
   percentile?: "p80" | "p90" | "p95" | "p99";
   /** Menimpa percentile bila diisi (Rp) */
@@ -3025,6 +3041,8 @@ export interface StocksSymbolBookEventsParams {
 export interface StocksSymbolVolumeProfileParams {
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
+  /** Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir */
+  before_seq?: number;
   /** Porsi value area */
   value_area?: number;
   /** Jam mulai dalam sesi, WIB (HH:MM[:SS]) */
@@ -3042,6 +3060,8 @@ export interface StocksSymbolVolumeProfileParams {
 export interface StocksSymbolAuctionParams {
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
+  /** Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir */
+  before_seq?: number;
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string | string[];
 }
@@ -3740,6 +3760,8 @@ export class MarketAPI {
   /**
    * GET /market/premarket-auction — Pre-opening (IEP/IEV)
    *
+   * Ketiga ranking dihitung bersama: maksimal 1.000 baris per hit. Bila lebih, `meta.has_more`=true dan sisanya diambil dengan `cursor` (1 kredit per halaman).
+   *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
   premarketAuction(params: MarketPremarketAuctionParams = {}, options: RequestOptions = {}): Promise<PTBResponse<MarketPremarketAuctionData>> {
@@ -3800,7 +3822,7 @@ export class IndicesAPI {
   /**
    * GET /indices/activity — Beberapa indeks sekaligus
    *
-   * Maks 20 kode; kode tanpa data dilewati.
+   * Maks 20 kode; kode tanpa data dilewati. Satu indeks dihitung 1 + jumlah titik `intraday`-nya; maksimal 1.000 per hit (indeks utuh, tidak dipotong). Sisanya lewat `cursor` dari `meta.next_cursor`, 1 kredit per halaman.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -3808,8 +3830,15 @@ export class IndicesAPI {
     return this.t.request<Array<IndicesActivityDataItem>>("GET", `/indices/activity`, params as unknown as Record<string, unknown>, undefined, options);
   }
 
+  /** Iterate every row of `activity` across all pages (1 Kredit per page). */
+  activityIter(params: Omit<IndicesActivityParams, "cursor"> = {}, options: RequestOptions = {}): AsyncGenerator<IndicesActivityDataItem> {
+    return this.t.paginate<IndicesActivityDataItem>(`/indices/activity`, params as unknown as Record<string, unknown>, options);
+  }
+
   /**
    * GET /indices/ihsg/flow — HAKA/HAKI anggota IHSG per bar (IHSG Flow Trend)
+   *
+   * `bars` dan `big` dihitung bersama: maksimal `limit` (≤ 1.000) per hit; sisanya lewat `cursor`.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -3982,7 +4011,7 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/orderflow — Bar order flow: delta, CVD, VWAP, POC, footprint
    *
-   * **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+   * **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
    */
   orderflow(symbol: string, params: StocksSymbolOrderflowParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<StocksSymbolOrderflowDataItem>>> {
     return this.t.request<Array<StocksSymbolOrderflowDataItem>>("GET", `/stocks/${encodeURIComponent(symbol)}/orderflow`, params as unknown as Record<string, unknown>, undefined, options);
@@ -3998,7 +4027,7 @@ export class StocksAPI {
    *
    * Selama sesi berjalan, kode broker disembunyikan.
    *
-   * **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+   * **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
    */
   trades(symbol: string, params: StocksSymbolTradesParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<StocksSymbolTradesDataItem>>> {
     return this.t.request<Array<StocksSymbolTradesDataItem>>("GET", `/stocks/${encodeURIComponent(symbol)}/trades`, params as unknown as Record<string, unknown>, undefined, options);
@@ -4012,7 +4041,7 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/trades/summary — Done Summary: lot HAKA/HAKI per harga
    *
-   * **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+   * **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
    */
   tradesSummary(symbol: string, params: StocksSymbolTradesSummaryParams = {}, options: RequestOptions = {}): Promise<PTBResponse<StocksSymbolTradesSummaryData>> {
     return this.t.request<StocksSymbolTradesSummaryData>("GET", `/stocks/${encodeURIComponent(symbol)}/trades/summary`, params as unknown as Record<string, unknown>, undefined, options);
@@ -4021,7 +4050,7 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/flow-summary — Ringkasan flow: HAKA, HAKI, net, Big Trade
    *
-   * **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+   * **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
    */
   flowSummary(symbol: string, params: StocksSymbolFlowSummaryParams = {}, options: RequestOptions = {}): Promise<PTBResponse<StocksSymbolFlowSummaryData>> {
     return this.t.request<StocksSymbolFlowSummaryData>("GET", `/stocks/${encodeURIComponent(symbol)}/flow-summary`, params as unknown as Record<string, unknown>, undefined, options);
@@ -4030,7 +4059,7 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/pressure — Buy/Sell Pressure per menit
    *
-   * **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+   * **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
    */
   pressure(symbol: string, params: StocksSymbolPressureParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<StocksSymbolPressureDataItem>>> {
     return this.t.request<Array<StocksSymbolPressureDataItem>>("GET", `/stocks/${encodeURIComponent(symbol)}/pressure`, params as unknown as Record<string, unknown>, undefined, options);
@@ -4044,7 +4073,7 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/big-trades — Big Trade
    *
-   * **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+   * **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
    */
   bigTrades(symbol: string, params: StocksSymbolBigTradesParams = {}, options: RequestOptions = {}): Promise<PTBResponse<StocksSymbolBigTradesData>> {
     return this.t.request<StocksSymbolBigTradesData>("GET", `/stocks/${encodeURIComponent(symbol)}/big-trades`, params as unknown as Record<string, unknown>, undefined, options);
@@ -4053,7 +4082,7 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/book-events — Book events (wall ditarik, absorption)
    *
-   * **Kredit:** Sesi hari ini: aturan Order Flow, 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu (min 5). Sesi selesai: 1 kredit per halaman
+   * **Kredit:** Sesi hari ini: 5 kredit per hit (maks 1.000 event per halaman, lanjut dengan cursor). Sesi selesai: 1 kredit per halaman
    */
   bookEvents(symbol: string, params: StocksSymbolBookEventsParams = {}, options: RequestOptions = {}): Promise<PTBResponse<StocksSymbolBookEventsData>> {
     return this.t.request<StocksSymbolBookEventsData>("GET", `/stocks/${encodeURIComponent(symbol)}/book-events`, params as unknown as Record<string, unknown>, undefined, options);
@@ -4062,7 +4091,7 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/volume-profile — Volume profile: POC, VAH, VAL, HVN, LVN
    *
-   * **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+   * **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
    */
   volumeProfile(symbol: string, params: StocksSymbolVolumeProfileParams = {}, options: RequestOptions = {}): Promise<PTBResponse<StocksSymbolVolumeProfileData>> {
     return this.t.request<StocksSymbolVolumeProfileData>("GET", `/stocks/${encodeURIComponent(symbol)}/volume-profile`, params as unknown as Record<string, unknown>, undefined, options);
@@ -4071,7 +4100,7 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/auction — Auction Hub: match pre-opening, pre-closing
    *
-   * **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+   * **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
    */
   auction(symbol: string, params: StocksSymbolAuctionParams = {}, options: RequestOptions = {}): Promise<PTBResponse<StocksSymbolAuctionData>> {
     return this.t.request<StocksSymbolAuctionData>("GET", `/stocks/${encodeURIComponent(symbol)}/auction`, params as unknown as Record<string, unknown>, undefined, options);
@@ -4175,7 +4204,7 @@ export class RootAPI {
   /**
    * POST /batch — Banyak request dalam satu panggilan
    *
-   * Biaya = jumlah biaya tiap item; batch sendiri gratis. Item hari ini untuk data Order Flow memakai aturan 5 kredit per 1.000 trade. Kredit ditahan sebesar perkiraan maksimal, item gagal 0 kredit, sisa dikembalikan. Batas item: prepaid 10, Dev 25, Pro 50, Business 100. Nilai di params boleh string, angka, atau boolean; objek, array, dan null ditolak.
+   * Biaya = jumlah biaya tiap item; batch sendiri gratis. Item hari ini untuk data Order Flow ditagih 5 kredit per item (maks 1.000 trade). Kredit ditahan sebesar perkiraan maksimal, item gagal 0 kredit, sisa dikembalikan. Batas item: prepaid 10, Dev 25, Pro 50, Business 100. Nilai di params boleh string, angka, atau boolean; objek, array, dan null ditolak.
    *
    * **Kredit:** Batch sendiri gratis; biaya = jumlah biaya tiap item (item gagal 0 kredit)
    */
@@ -4229,7 +4258,7 @@ export class BrokersAPI {
   /**
    * GET /brokers/{code}/stalker — Broker Stalker: jejak satu broker
    *
-   * Hanya papan reguler (RG), lihat `meta.board`.
+   * Hanya papan reguler (RG), lihat `meta.board`. `symbols` dan `daily` dihitung bersama: maksimal 1.000 baris per hit; sisanya lewat `cursor`.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
