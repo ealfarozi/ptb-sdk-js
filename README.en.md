@@ -90,7 +90,7 @@ for await (const t of ptb.stocks.tradesIter("BBCA", { date: "2026-11-26" })) {
 
 Request options are forwarded per page: `signal` to every page, `ifNoneMatch` only to the first page (a 304 ends the iteration with no rows), and `idempotencyKey` becomes `${key}:${page}`.
 
-The cost of 1 credit per page applies except for today's session trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`): billed 5 credits per 1,000 not-yet-paid trades (minimum 5 per request), and already-paid trades are shared per account + symbol + day.
+The cost of 1 credit per page applies except for today's session trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`): 5 credits per hit. One hit uses at most 1,000 trades (default the latest 1,000, or the latest inside `from_time`/`to_time`). Fetch older trades with `before_seq` = `meta.live_window.next_before_seq`, 5 credits per page. Repeat hits are charged in full even for the same trades. These pages do not use `next_cursor`, so the iterators do not follow them.
 
 ### Credits, ETag, and 304
 

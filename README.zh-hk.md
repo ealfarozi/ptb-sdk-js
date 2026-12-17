@@ -90,7 +90,7 @@ for await (const t of ptb.stocks.tradesIter("BBCA", { date: "2026-11-26" })) {
 
 Request 選項會逐頁傳遞：`signal` 傳到所有頁面，`ifNoneMatch` 只傳到第一頁（304 會結束迭代且沒有任何行），`idempotencyKey` 則變成 `${key}:${頁碼}`。
 
-每頁 1 積分的收費適用於所有數據，但今日交易時段的成交數據除外（`trades`、`trades/summary`、`orderflow`、`big-trades`、`volume-profile`、`auction`、`flow-summary`、`pressure`）：每 1,000 筆未付費成交收取 5 積分（每個 request 最少 5），已付費的成交按帳戶 + 股票 + 日共用。
+每頁 1 積分的收費適用於所有數據，但今日交易時段的成交數據除外（`trades`、`trades/summary`、`orderflow`、`big-trades`、`volume-profile`、`auction`、`flow-summary`、`pressure`）：每次 hit 收取 5 積分，每次最多使用 1,000 筆成交（預設為最新 1,000 筆，或 `from_time`/`to_time` 內的最新成交）。更早的成交以 `before_seq` = `meta.live_window.next_before_seq` 取得，每頁 5 積分。重複 hit 即使成交相同亦全額收費。此分頁不使用 `next_cursor`，iterator 不會跟隨。
 
 ### 積分、ETag 及 304
 
