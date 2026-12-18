@@ -92,6 +92,14 @@ Request options are forwarded per page: `signal` to every page, `ifNoneMatch` on
 
 The cost of 1 credit per page applies except for today's session trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`): 5 credits per hit. One hit uses at most 1,000 trades (default the latest 1,000, or the latest inside `from_time`/`to_time`). Fetch older trades with `before_seq` = `meta.live_window.next_before_seq`, 5 credits per page. Repeat hits are charged in full even for the same trades. These pages do not use `next_cursor`, so the iterators do not follow them.
 
+`ptb.liveWindows` walks today's session backwards one 1,000-trade window at a time and fills `before_seq` for you. **Each page costs 5 Kredit**, so `{ maxPages }` is required (below 1 means 1). It stops when `has_older` is false, `next_before_seq` is null, the cap is reached, or the response has no `live_window` (finished session: one response only).
+
+```ts
+for await (const res of ptb.liveWindows("/stocks/BBCA/trades", {}, { maxPages: 3 })) {
+  console.log(res.meta.live_window, res.data); // undefined = finished session
+}
+```
+
 ### Credits, ETag, and 304
 
 ```ts

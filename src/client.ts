@@ -1,6 +1,6 @@
 import { type Endpoints, buildEndpoints } from "./endpoints.js";
 import type { PTBResponse } from "./response.js";
-import { type ClientOptions, type RequestOptions, Transport } from "./transport.js";
+import { type ClientOptions, type LiveWindowsOptions, type RequestOptions, Transport } from "./transport.js";
 
 type Built = ReturnType<typeof buildEndpoints>;
 
@@ -45,6 +45,30 @@ export class PTB implements Endpoints {
     options?: RequestOptions,
   ): Promise<PTBResponse<T>> {
     return this.#transport.request<T>(method, path, params, body, options);
+  }
+
+  /**
+   * Walks today's session backwards, one live window (at most 1,000 trades) per page, for the trade
+   * endpoints that return `meta.live_window`: `/stocks/{symbol}/trades`, `trades/summary`, `orderflow`,
+   * `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`.
+   *
+   * **Cost:** every page is a separate 5 Kredit hit, so `maxPages` is required (below 1 means 1). Each next
+   * page repeats the request with `before_seq = meta.live_window.next_before_seq`. Stops after `maxPages`,
+   * when `has_older` is false or `next_before_seq` is null, or when the response has no `live_window`
+   * (finished session: that one response is yielded; use the `*Iter` methods for its `next_cursor` pages).
+   *
+   * ```ts
+   * for await (const res of ptb.liveWindows("/stocks/BBCA/trades", {}, { maxPages: 3 })) {
+   *   console.log(res.meta.live_window?.from_seq, res.data);
+   * }
+   * ```
+   */
+  liveWindows<T = unknown>(
+    path: string,
+    params: Record<string, unknown>,
+    options: LiveWindowsOptions,
+  ): AsyncGenerator<PTBResponse<T>> {
+    return this.#transport.liveWindows<T>(path, params, options);
   }
 
   /** Unparsed fetch Response (no JSON parsing). No retries. */
