@@ -95,6 +95,14 @@ Opsi request diteruskan per halaman: `signal` ke semua halaman, `ifNoneMatch` ha
 
 Biaya 1 Kredit per halaman berlaku kecuali untuk data trade sesi hari ini (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`): 5 Kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir, atau yang terakhir di dalam `from_time`/`to_time`). Trade lebih lama diambil dengan `before_seq` = `meta.live_window.next_before_seq`, 5 Kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Halaman ini tidak lewat `next_cursor`, jadi `*Iter`/`*_iter` tidak mengikutinya.
 
+`ptb.liveWindows` menelusuri sesi hari ini mundur per jendela 1.000 trade dengan mengisi `before_seq` otomatis. **Setiap halaman 5 Kredit**, jadi batas `{ maxPages }` wajib diisi (di bawah 1 dianggap 1). Berhenti saat `has_older` false, `next_before_seq` null, batas tercapai, atau respons tanpa `live_window` (sesi selesai: satu respons saja).
+
+```ts
+for await (const res of ptb.liveWindows("/stocks/BBCA/trades", {}, { maxPages: 3 })) {
+  console.log(res.meta.live_window, res.data); // undefined = sesi selesai
+}
+```
+
 ### Kredit, ETag, dan 304
 
 ```ts
@@ -171,7 +179,7 @@ console.log(q.data?.last, q.billing.charged, q.billing.remaining);
 - **Every `/v1` endpoint** as a typed method (`ptb.stocks.*`, `ptb.market.*`, ...), with generated `...Params` and response types (86 operations). List parameters (`symbols`, `fields`) accept a comma-separated string or an array. Required parameters follow the API (e.g. `symbols` on `compare` and `radar.technical`).
 - **Conventions:** server data (`r.data`, `r.meta`, raw `r.body`) keeps the API's snake_case; SDK-owned objects (`r.billing`, `r.rateLimit`, options) are camelCase. **Dates and times are always ISO 8601 strings** (WIB) and will stay that way; the SDK never converts them to `Date`.
 - **Batch:** `batch({ items, max_credits })` / `quota.estimate({ items })` are typed; items need a unique `id` and string `params`. `r.data` is `{ status: "COMPLETE" | "PARTIAL" | "FAILED", results }`.
-- **Paging:** `*Iter` async generators follow `meta.next_cursor` (1,000 rows and 1 Kredit per page) and forward `signal` (every page), `ifNoneMatch` (first page) and `idempotencyKey` (as `${key}:${page}`). Exception: today's trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`) costs 5 Kredit per hit and uses at most 1,000 trades; older trades page backwards with `before_seq` = `meta.live_window.next_before_seq` (5 Kredit per page, not followed by the iterators). Repeat hits are charged in full.
+- **Paging:** `*Iter` async generators follow `meta.next_cursor` (1,000 rows and 1 Kredit per page) and forward `signal` (every page), `ifNoneMatch` (first page) and `idempotencyKey` (as `${key}:${page}`). Exception: today's trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`) costs 5 Kredit per hit and uses at most 1,000 trades; older trades page backwards with `before_seq` = `meta.live_window.next_before_seq` (5 Kredit per page, not followed by the iterators; use `ptb.liveWindows(path, params, { maxPages })` to walk them with an explicit page cap). Repeat hits are charged in full.
 - **Credits:** `r.billing` is `{ charged, remaining, balanceAfter, free, rule, tradesBilled }` (body + `X-PTB-Credits-*` headers). `r.rateLimit` is `{ limit, remaining, reset }`.
 - **ETag:** `{ ifNoneMatch: r.etag }`. A 304 sets `notModified: true` and costs 0 Kredit.
 - **Retries:** 429, 5xx (including 503 `preparing` while data is being prepared), HTTP 202 (also used while preparing), and network errors use exponential backoff with jitter. `Retry-After` is honoured.

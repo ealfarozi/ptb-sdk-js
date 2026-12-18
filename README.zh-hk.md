@@ -92,6 +92,14 @@ Request 選項會逐頁傳遞：`signal` 傳到所有頁面，`ifNoneMatch` 只�
 
 每頁 1 積分的收費適用於所有數據，但今日交易時段的成交數據除外（`trades`、`trades/summary`、`orderflow`、`big-trades`、`volume-profile`、`auction`、`flow-summary`、`pressure`）：每次 hit 收取 5 積分，每次最多使用 1,000 筆成交（預設為最新 1,000 筆，或 `from_time`/`to_time` 內的最新成交）。更早的成交以 `before_seq` = `meta.live_window.next_before_seq` 取得，每頁 5 積分。重複 hit 即使成交相同亦全額收費。此分頁不使用 `next_cursor`，iterator 不會跟隨。
 
+`ptb.liveWindows` 按每 1,000 筆成交的窗口向前回溯今日時段，並自動填入 `before_seq`。**每頁 5 積分**，因此必須設定 `{ maxPages }`（小於 1 視為 1）。當 `has_older` 為 false、`next_before_seq` 為 null、達到上限，或回應沒有 `live_window`（已結束時段：只返回一個回應）時停止。
+
+```ts
+for await (const res of ptb.liveWindows("/stocks/BBCA/trades", {}, { maxPages: 3 })) {
+  console.log(res.meta.live_window, res.data); // undefined = finished session
+}
+```
+
 ### 積分、ETag 及 304
 
 ```ts

@@ -39,6 +39,15 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
+/** Options for `liveWindows`. */
+export interface LiveWindowsOptions extends RequestOptions {
+  /**
+   * Maximum number of requests (pages). Required: every page of today's session is a separate
+   * 5 Kredit hit. Values below 1 mean 1.
+   */
+  maxPages: number;
+}
+
 function env(name: string): string | undefined {
   const p = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
   return p?.env?.[name];
@@ -263,6 +272,30 @@ export class Transport {
       const cur = nextCursor(res.meta);
       if (!cur) return;
       p.cursor = cur;
+    }
+  }
+
+  /**
+   * Walks today's session backwards over `meta.live_window` (see `PTB.liveWindows`). Options per page:
+   * `signal` to every page, `ifNoneMatch` to the first page only (a 304 ends the walk), `idempotencyKey`
+   * as `${key}:${page}`.
+   */
+  async *liveWindows<T>(
+    path: string,
+    params: Record<string, unknown>,
+    opts: LiveWindowsOptions,
+  ): AsyncGenerator<PTBResponse<T>> {
+    const max = Math.max(1, Math.trunc(Number(opts.maxPages) || 1));
+    const p: Record<string, unknown> = { ...params };
+    for (let page = 0; page < max; page++) {
+      const pageOpts: RequestOptions = { signal: opts.signal };
+      if (page === 0 && opts.ifNoneMatch) pageOpts.ifNoneMatch = opts.ifNoneMatch;
+      if (opts.idempotencyKey) pageOpts.idempotencyKey = `${opts.idempotencyKey}:${page}`;
+      const res = await this.request<T>("GET", path, p, undefined, pageOpts);
+      yield res;
+      const lw = res.meta.live_window;
+      if (res.notModified || !lw || !lw.has_older || lw.next_before_seq == null) return;
+      p.before_seq = lw.next_before_seq;
     }
   }
 }
