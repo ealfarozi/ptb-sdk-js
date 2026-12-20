@@ -1335,9 +1335,9 @@ export interface StocksSymbolOhlcvDataItem {
   change?: number;
   /** Perubahan close terhadap prev (%, 2 desimal); 0 bila prev 0 */
   change_pct?: number;
-  /** Harga penutupan; untuk sesi berjalan = harga terakhir (Rp) */
+  /** Harga penutupan; untuk sesi berjalan = harga terakhir (Rp). 1w/1mo: close hari bursa terakhir periode */
   close?: number;
-  /** Tanggal sesi bursa, WIB (YYYY-MM-DD) */
+  /** Tanggal sesi bursa, WIB (YYYY-MM-DD). 1w/1mo: hari bursa terakhir periode */
   date?: string;
   /** Frekuensi: jumlah transaksi (kali) */
   freq?: number;
@@ -1347,9 +1347,9 @@ export interface StocksSymbolOhlcvDataItem {
   low?: number;
   /** Harga pembukaan (Rp) */
   open?: number;
-  /** Harga penutupan sesi sebelumnya (Rp) */
+  /** Harga penutupan sebelum sesi/periode (Rp) */
   prev?: number;
-  /** Nilai transaksi (Rp) */
+  /** Nilai transaksi (Rp). 1w/1mo: jumlah semua hari periode */
   value?: number;
   /** Volume transaksi di papan yang diminta (lot; 1 lot = 100 lembar) */
   volume_lots?: number;
@@ -2804,8 +2804,8 @@ export interface StocksSymbolQuoteParams {
 }
 
 export interface StocksSymbolOhlcvParams {
-  /** Saat ini hanya 1d (candle harian); nilai lain ditolak */
-  interval?: "1d";
+  /** 1d harian, 1w mingguan (Senin–Jumat), 1mo bulanan. Rentang from–to maks 180 hari (1d), 730 hari (1w), 1.830 hari (1mo); default 30, 180, 365 hari. Baris 1w/1mo menambah start (hari bursa pertama periode) dan days (jumlah hari bursa). Nilai lain ditolak tanpa potong kredit */
+  interval?: "1d" | "1w" | "1mo";
   /** Awal rentang (YYYY-MM-DD, inklusif) */
   from?: string;
   /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
@@ -3929,7 +3929,7 @@ export class StocksAPI {
   }
 
   /**
-   * GET /stocks/{symbol}/ohlcv — Candle harian / intraday
+   * GET /stocks/{symbol}/ohlcv — Candle harian, mingguan, bulanan
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
