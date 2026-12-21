@@ -283,8 +283,10 @@ export interface MeEpisodesDataBarsItem {
   value?: number;
   /** Frekuensi transaksi hari itu */
   frequency?: number;
-  /** Net asing hari itu (Rp) */
+  /** Net Foreign Investor hari itu (Rp) */
   foreignNet?: number;
+  /** Net Foreign Investor hari itu (Rp); nama baru dari foreignNet */
+  foreignInvestorNet?: number;
 }
 
 export interface MeEpisodesIdRevealData {
@@ -341,12 +343,14 @@ export interface MeEpisodesIdRevealDataResultProcessEvidence {
   trendVsMa20Pct?: number;
   /** Perubahan 5 sesi (%) */
   momentum5Pct?: number;
-  /** Net asing 5 sesi (Rp) */
+  /** Net Foreign Investor 5 sesi (Rp) */
   foreignNet5?: number;
   /** Nilai transaksi dibanding rata-rata */
   valueRatio?: number;
   /** Arah yang didukung bukti */
   bias?: string;
+  /** Net Foreign Investor 5 sesi (Rp); nama baru dari foreignNet5 */
+  foreignInvestorNet5?: number;
 }
 
 export interface MeEpisodesIdRevealDataFutureItem {
@@ -366,8 +370,10 @@ export interface MeEpisodesIdRevealDataFutureItem {
   value?: number;
   /** Frekuensi transaksi hari itu */
   frequency?: number;
-  /** Net asing hari itu (Rp) */
+  /** Net Foreign Investor hari itu (Rp) */
   foreignNet?: number;
+  /** Net Foreign Investor hari itu (Rp); nama baru dari foreignNet */
+  foreignInvestorNet?: number;
 }
 
 export interface MeJournalPathData {
@@ -506,8 +512,10 @@ export interface ReferenceBrokersDataItem {
   code?: string;
   /** Nama anggota bursa */
   name?: string;
-  /** foreign = broker asing, local = broker lokal */
+  /** foreign = Foreign Broker (daftar FOREIGN_BROKER), local = bukan Foreign Broker */
   type?: string;
+  /** true bila kode ada di daftar Foreign Broker (FOREIGN_BROKER); nama baru dari is_foreign */
+  is_foreign_broker?: boolean;
 }
 
 export interface ReferenceIndicesDataItem {
@@ -743,7 +751,7 @@ export interface MarketNetFlowDataRowsItem {
 export interface MarketForeignFlowData {
   /** Awal rentang yang dipakai (YYYY-MM-DD) */
   from?: string;
-  /** Net asing seluruh pasar per sesi dalam rentang, terbaru dulu */
+  /** Net Foreign Investor seluruh pasar per sesi dalam rentang, terbaru dulu */
   history?: Array<MarketForeignFlowDataHistoryItem>;
   /** Akumulasi 20 sesi terbaru dalam rentang */
   monthly?: MarketForeignFlowDataMonthly;
@@ -753,9 +761,9 @@ export interface MarketForeignFlowData {
   to?: string;
   /** Sesi terbaru dalam rentang (bukan selalu hari ini); date null dan nilai 0 bila rentang kosong */
   today?: MarketForeignFlowDataToday;
-  /** Maks 10 saham dengan net beli asing papan reguler terbesar di rentang */
+  /** Maks 10 saham dengan net beli Foreign Investor papan reguler terbesar di rentang */
   top_accumulation?: Array<MarketForeignFlowDataTopAccumulationItem>;
-  /** Maks 10 saham dengan net jual asing papan reguler terbesar di rentang */
+  /** Maks 10 saham dengan net jual Foreign Investor papan reguler terbesar di rentang */
   top_distribution?: Array<MarketForeignFlowDataTopDistributionItem>;
   /** Akumulasi 5 sesi terbaru dalam rentang */
   weekly?: MarketForeignFlowDataWeekly;
@@ -764,36 +772,36 @@ export interface MarketForeignFlowData {
 export interface MarketForeignFlowDataHistoryItem {
   /** Tanggal sesi bursa, WIB (YYYY-MM-DD) */
   date?: string;
-  /** Net asing papan negosiasi sesi itu (Rp) */
+  /** Net Foreign Investor papan negosiasi sesi itu (Rp) */
   net_nego?: number;
-  /** Net asing papan reguler sesi itu (Rp) */
+  /** Net Foreign Investor papan reguler sesi itu (Rp) */
   net_regular?: number;
-  /** Net asing sesi itu, papan reguler + negosiasi: nilai beli asing − jual asing (Rp) */
+  /** Net Foreign Investor sesi itu, papan reguler + negosiasi: nilai beli − jual Foreign Investor (Rp) */
   net_value?: number;
 }
 
 export interface MarketForeignFlowDataMonthly {
   /** Jumlah sesi yang dijumlahkan (maks 20) */
   days?: number;
-  /** Jumlah net asing (RG + NG) 20 sesi terbaru dalam rentang (Rp) */
+  /** Jumlah net Foreign Investor (RG + NG) 20 sesi terbaru dalam rentang (Rp) */
   net_value?: number;
 }
 
 export interface MarketForeignFlowDataPeriod {
   /** Jumlah sesi bursa dalam rentang */
   days?: number;
-  /** Jumlah net asing (RG + NG) seluruh rentang (Rp) */
+  /** Jumlah net Foreign Investor (RG + NG) seluruh rentang (Rp) */
   net_value?: number;
 }
 
 export interface MarketForeignFlowDataToday {
   /** Tanggal sesi bursa, WIB (YYYY-MM-DD) */
   date?: string;
-  /** Net asing papan negosiasi sesi itu (Rp) */
+  /** Net Foreign Investor papan negosiasi sesi itu (Rp) */
   net_nego?: number;
-  /** Net asing papan reguler sesi itu (Rp) */
+  /** Net Foreign Investor papan reguler sesi itu (Rp) */
   net_regular?: number;
-  /** Net asing sesi itu, papan reguler + negosiasi: nilai beli asing − jual asing (Rp) */
+  /** Net Foreign Investor sesi itu, papan reguler + negosiasi: nilai beli − jual Foreign Investor (Rp) */
   net_value?: number;
 }
 
@@ -806,7 +814,7 @@ export interface MarketForeignFlowDataTopAccumulationItem {
   name?: string;
   /** Harga penutupan papan reguler pada sesi terakhir rentang (Rp); tidak ada bila saham tanpa data harian sesi itu */
   price?: number;
-  /** Net beli asing kumulatif saham ini di seluruh rentang (Rp, positif) */
+  /** Net beli Foreign Investor kumulatif saham ini di seluruh rentang (Rp, positif) */
   value?: number;
 }
 
@@ -819,26 +827,32 @@ export interface MarketForeignFlowDataTopDistributionItem {
   name?: string;
   /** Harga penutupan papan reguler pada sesi terakhir rentang (Rp); tidak ada bila saham tanpa data harian sesi itu */
   price?: number;
-  /** Net jual asing kumulatif saham ini di seluruh rentang, ditulis positif (Rp) */
+  /** Net jual Foreign Investor kumulatif saham ini di seluruh rentang, ditulis positif (Rp) */
   value?: number;
 }
 
 export interface MarketForeignFlowDataWeekly {
   /** Jumlah sesi yang dijumlahkan (maks 5) */
   days?: number;
-  /** Jumlah net asing (RG + NG) 5 sesi terbaru dalam rentang (Rp) */
+  /** Jumlah net Foreign Investor (RG + NG) 5 sesi terbaru dalam rentang (Rp) */
   net_value?: number;
 }
 
 export interface MarketForeignFlowStocksDataItem {
   /** Kode saham BEI (4 huruf), kecuali disebut lain */
   code?: string;
-  /** Nilai beli investor asing di papan `meta.board` pada sesi itu (Rp) */
+  /** Nilai beli Foreign Investor di papan `meta.board` pada sesi itu (Rp) */
   foreign_buy?: number;
-  /** foreign_buy − foreign_sell (Rp); positif = net beli asing */
+  /** foreign_buy − foreign_sell (Rp); positif = net beli Foreign Investor */
   foreign_net?: number;
-  /** Nilai jual investor asing di papan `meta.board` pada sesi itu (Rp) */
+  /** Nilai jual Foreign Investor di papan `meta.board` pada sesi itu (Rp) */
   foreign_sell?: number;
+  /** Nilai beli Foreign Investor (Rp); nama baru dari foreign_buy */
+  foreign_investor_buy?: number;
+  /** Nilai jual Foreign Investor (Rp); nama baru dari foreign_sell */
+  foreign_investor_sell?: number;
+  /** Beli − jual Foreign Investor (Rp); nama baru dari foreign_net */
+  foreign_investor_net?: number;
 }
 
 export interface MarketFlowData {
@@ -846,45 +860,53 @@ export interface MarketFlowData {
   aggression_net?: number;
   /** Tanggal sesi yang diminta (YYYY-MM-DD) */
   date?: string;
-  /** Net asing per sesi, hingga 20 sesi terbaru dalam 30 hari kalender s.d. date, terbaru dulu */
+  /** Net Foreign Investor per sesi, hingga 20 sesi terbaru dalam 30 hari kalender s.d. date, terbaru dulu */
   foreign_history?: Array<MarketFlowDataForeignHistoryItem>;
-  /** Jumlah net asing (RG + NG) hingga 20 sesi terbaru dalam 30 hari kalender s.d. date (Rp) */
+  /** Jumlah net Foreign Investor (RG + NG) hingga 20 sesi terbaru dalam 30 hari kalender s.d. date (Rp) */
   foreign_month?: number;
-  /** Net asing seluruh pasar sesi terbaru ≤ date (RG + NG) */
+  /** Net Foreign Investor seluruh pasar sesi terbaru ≤ date (RG + NG) */
   foreign_today?: MarketFlowDataForeignToday;
-  /** Jumlah net asing (RG + NG) 5 sesi terbaru s.d. date (Rp) */
+  /** Jumlah net Foreign Investor (RG + NG) 5 sesi terbaru s.d. date (Rp) */
   foreign_week?: number;
   /** Σ nilai HAKA saham dalam universe sepanjang sesi (Rp); null bila data agresi tidak tersedia */
   haka_value?: number;
   /** Σ nilai HAKI saham dalam universe sepanjang sesi (Rp); null bila data agresi tidak tersedia */
   haki_value?: number;
-  /** Maks 10 saham dengan net beli asing papan reguler terbesar dalam 30 hari kalender s.d. date */
+  /** Maks 10 saham dengan net beli Foreign Investor papan reguler terbesar dalam 30 hari kalender s.d. date */
   top_accumulation?: Array<MarketFlowDataTopAccumulationItem>;
-  /** Maks 10 saham dengan net jual asing papan reguler terbesar dalam 30 hari kalender s.d. date */
+  /** Maks 10 saham dengan net jual Foreign Investor papan reguler terbesar dalam 30 hari kalender s.d. date */
   top_distribution?: Array<MarketFlowDataTopDistributionItem>;
   /** Cakupan saham untuk HAKA/HAKI: IHSG (konstituen resmi pada tanggal itu) atau MARKET (semua saham papan reguler bila daftar konstituen tidak mencakup tanggal itu); null bila data agresi tidak tersedia */
   universe?: string;
+  /** Sama dengan foreign_today (dasar Foreign Investor) */
+  foreign_investor_today?: MarketFlowDataForeignInvestorToday;
+  /** Sama dengan foreign_week (net Foreign Investor 5 sesi, Rp) */
+  foreign_investor_week?: number;
+  /** Sama dengan foreign_month (net Foreign Investor hingga 20 sesi, Rp) */
+  foreign_investor_month?: number;
+  /** Sama dengan foreign_history (net Foreign Investor per sesi) */
+  foreign_investor_history?: Array<MarketFlowDataForeignInvestorHistoryItem>;
 }
 
 export interface MarketFlowDataForeignHistoryItem {
   /** Tanggal sesi yang diminta (YYYY-MM-DD) */
   date?: string;
-  /** Net asing papan negosiasi sesi itu (Rp) */
+  /** Net Foreign Investor papan negosiasi sesi itu (Rp) */
   net_nego?: number;
-  /** Net asing papan reguler sesi itu (Rp) */
+  /** Net Foreign Investor papan reguler sesi itu (Rp) */
   net_regular?: number;
-  /** Net asing sesi itu, papan reguler + negosiasi: nilai beli asing − jual asing (Rp) */
+  /** Net Foreign Investor sesi itu, papan reguler + negosiasi: nilai beli − jual Foreign Investor (Rp) */
   net_value?: number;
 }
 
 export interface MarketFlowDataForeignToday {
   /** Tanggal sesi yang diminta (YYYY-MM-DD) */
   date?: string;
-  /** Net asing papan negosiasi sesi itu (Rp) */
+  /** Net Foreign Investor papan negosiasi sesi itu (Rp) */
   net_nego?: number;
-  /** Net asing papan reguler sesi itu (Rp) */
+  /** Net Foreign Investor papan reguler sesi itu (Rp) */
   net_regular?: number;
-  /** Net asing sesi itu, papan reguler + negosiasi: nilai beli asing − jual asing (Rp) */
+  /** Net Foreign Investor sesi itu, papan reguler + negosiasi: nilai beli − jual Foreign Investor (Rp) */
   net_value?: number;
 }
 
@@ -897,7 +919,7 @@ export interface MarketFlowDataTopAccumulationItem {
   name?: string;
   /** Harga penutupan papan reguler pada sesi terakhir rentang (Rp); tidak ada bila saham tanpa data harian sesi itu */
   price?: number;
-  /** Net beli asing kumulatif saham ini di seluruh rentang (Rp, positif) */
+  /** Net beli Foreign Investor kumulatif saham ini di seluruh rentang (Rp, positif) */
   value?: number;
 }
 
@@ -910,8 +932,30 @@ export interface MarketFlowDataTopDistributionItem {
   name?: string;
   /** Harga penutupan papan reguler pada sesi terakhir rentang (Rp); tidak ada bila saham tanpa data harian sesi itu */
   price?: number;
-  /** Net jual asing kumulatif saham ini di seluruh rentang, ditulis positif (Rp) */
+  /** Net jual Foreign Investor kumulatif saham ini di seluruh rentang, ditulis positif (Rp) */
   value?: number;
+}
+
+export interface MarketFlowDataForeignInvestorToday {
+  /** Tanggal sesi (YYYY-MM-DD) */
+  date?: string;
+  /** Net Foreign Investor papan negosiasi (Rp) */
+  net_nego?: number;
+  /** Net Foreign Investor papan reguler (Rp) */
+  net_regular?: number;
+  /** Net Foreign Investor sesi itu, RG + NG (Rp) */
+  net_value?: number;
+}
+
+export interface MarketFlowDataForeignInvestorHistoryItem {
+  /** Tanggal sesi (YYYY-MM-DD) */
+  date?: string;
+  /** Net Foreign Investor papan negosiasi (Rp) */
+  net_nego?: number;
+  /** Net Foreign Investor papan reguler (Rp) */
+  net_regular?: number;
+  /** Net Foreign Investor sesi itu, RG + NG (Rp) */
+  net_value?: number;
 }
 
 export interface MarketActionData {
@@ -1394,12 +1438,18 @@ export interface StocksSymbolForeignFlowDataItem {
   cumulative_net?: number;
   /** Tanggal sesi bursa, WIB (YYYY-MM-DD) */
   date?: string;
-  /** Nilai beli investor asing (Rp) */
+  /** Nilai beli Foreign Investor (Rp) */
   foreign_buy?: number;
-  /** Nilai beli asing − jual asing (Rp); positif = net beli asing */
+  /** Nilai beli − jual Foreign Investor (Rp); positif = net beli Foreign Investor */
   foreign_net?: number;
-  /** Nilai jual investor asing (Rp) */
+  /** Nilai jual Foreign Investor (Rp) */
   foreign_sell?: number;
+  /** Nilai beli Foreign Investor (Rp); nama baru dari foreign_buy */
+  foreign_investor_buy?: number;
+  /** Nilai jual Foreign Investor (Rp); nama baru dari foreign_sell */
+  foreign_investor_sell?: number;
+  /** Beli − jual Foreign Investor (Rp); nama baru dari foreign_net */
+  foreign_investor_net?: number;
 }
 
 export interface StocksSymbolTechnicalData {
@@ -1595,10 +1645,14 @@ export interface StocksSymbolTradesSummaryDataInvestors {
   domestic_buy?: number;
   /** Nilai jual investor domestik (Rp) */
   domestic_sell?: number;
-  /** Nilai beli investor asing (Rp) */
+  /** Nilai beli Foreign Investor (Rp) */
   foreign_buy?: number;
-  /** Nilai jual investor asing (Rp) */
+  /** Nilai jual Foreign Investor (Rp) */
   foreign_sell?: number;
+  /** Nilai beli Foreign Investor (Rp); nama baru dari foreign_buy */
+  foreign_investor_buy?: number;
+  /** Nilai jual Foreign Investor (Rp); nama baru dari foreign_sell */
+  foreign_investor_sell?: number;
 }
 
 export interface StocksSymbolTradesSummaryDataLevelsItem {
@@ -1786,7 +1840,7 @@ export interface StocksSymbolBrokersSummaryData {
   sellers?: number;
   /** Akhir rentang data, WIB (YYYY-MM-DD, inklusif) */
   to?: string;
-  /** Broker net beli (net_value > 0), urut net_value terbesar; hanya ada bila side ≠ sell. Bila investor=foreign/domestic, angka hanya transaksi nasabah asing/domestik broker itu */
+  /** Broker net beli (net_value > 0), urut net_value terbesar; hanya ada bila side ≠ sell. Bila investor=foreign/domestic, angka hanya transaksi Foreign Investor/investor domestik broker itu */
   top_buy?: Array<StocksSymbolBrokersSummaryDataTopBuyItem>;
   /** Broker net jual (net_value < 0), urut net_value paling negatif; hanya ada bila side ≠ buy */
   top_sell?: Array<StocksSymbolBrokersSummaryDataTopSellItem>;
@@ -1805,7 +1859,7 @@ export interface StocksSymbolBrokersSummaryDataTopBuyItem {
   buy_lots?: number;
   /** Nilai beli broker ini di rentang (Rp, papan RG) */
   buy_value?: number;
-  /** true bila broker tergolong broker asing (daftar broker asing PTB) */
+  /** true bila broker tergolong Foreign Broker (daftar Foreign Broker PTB, dasar kepemilikan) */
   is_foreign?: boolean;
   /** Lot beli − lot jual broker ini di rentang (1 lot = 100 lembar) */
   net_lots?: number;
@@ -1819,6 +1873,8 @@ export interface StocksSymbolBrokersSummaryDataTopBuyItem {
   sell_lots?: number;
   /** Nilai jual broker ini di rentang (Rp, papan RG) */
   sell_value?: number;
+  /** true bila kode ada di daftar Foreign Broker (FOREIGN_BROKER); nama baru dari is_foreign */
+  is_foreign_broker?: boolean;
 }
 
 export interface StocksSymbolBrokersSummaryDataTopSellItem {
@@ -1832,7 +1888,7 @@ export interface StocksSymbolBrokersSummaryDataTopSellItem {
   buy_lots?: number;
   /** Nilai beli broker ini di rentang (Rp, papan RG) */
   buy_value?: number;
-  /** true bila broker tergolong broker asing (daftar broker asing PTB) */
+  /** true bila broker tergolong Foreign Broker (daftar Foreign Broker PTB, dasar kepemilikan) */
   is_foreign?: boolean;
   /** Lot beli − lot jual broker ini di rentang (1 lot = 100 lembar) */
   net_lots?: number;
@@ -1846,6 +1902,8 @@ export interface StocksSymbolBrokersSummaryDataTopSellItem {
   sell_lots?: number;
   /** Nilai jual broker ini di rentang (Rp, papan RG) */
   sell_value?: number;
+  /** true bila kode ada di daftar Foreign Broker (FOREIGN_BROKER); nama baru dari is_foreign */
+  is_foreign_broker?: boolean;
 }
 
 export interface StocksSymbolBrokersNetPositionDataItem {
@@ -1868,11 +1926,11 @@ export interface StocksSymbolBrokersNetPositionDataItem {
 }
 
 export interface StocksSymbolBrokersFlowData {
-  /** Jumlah net_value semua broker asing di rentang (Rp, papan RG); positif = net beli */
+  /** Jumlah net_value semua Foreign Broker di rentang (Rp, papan RG); positif = net beli */
   foreign_net?: number;
   /** Awal rentang data, WIB (YYYY-MM-DD, inklusif) */
   from?: string;
-  /** Jumlah net_value semua broker non-asing di rentang (Rp, papan RG); positif = net beli */
+  /** Jumlah net_value semua broker non-Foreign Broker di rentang (Rp, papan RG); positif = net beli */
   local_net?: number;
   /** Fase dari 3 net buyer vs 3 net seller teratas: AKUMULASI (net beli 3 teratas > 110% net jual 3 teratas), DISTRIBUSI (kebalikannya), selain itu NETRAL */
   phase?: string;
@@ -1882,6 +1940,10 @@ export interface StocksSymbolBrokersFlowData {
   top_buy?: Array<StocksSymbolBrokersFlowDataTopBuyItem>;
   /** Broker net jual teratas (maks `top`), urut net_value paling negatif */
   top_sell?: Array<StocksSymbolBrokersFlowDataTopSellItem>;
+  /** Jumlah net_value semua Foreign Broker (Rp, papan RG); nama baru dari foreign_net */
+  foreign_broker_net?: number;
+  /** Jumlah net_value broker selain Foreign Broker (Rp, papan RG); nama baru dari local_net */
+  non_foreign_broker_net?: number;
 }
 
 export interface StocksSymbolBrokersFlowDataTopBuyItem {
@@ -1895,7 +1957,7 @@ export interface StocksSymbolBrokersFlowDataTopBuyItem {
   buy_lots?: number;
   /** Nilai beli broker ini di rentang (Rp, papan RG) */
   buy_value?: number;
-  /** true bila broker tergolong broker asing */
+  /** true bila broker tergolong Foreign Broker */
   is_foreign?: boolean;
   /** Lot beli − lot jual broker ini di rentang (1 lot = 100 lembar) */
   net_lots?: number;
@@ -1909,6 +1971,8 @@ export interface StocksSymbolBrokersFlowDataTopBuyItem {
   sell_lots?: number;
   /** Nilai jual broker ini di rentang (Rp, papan RG) */
   sell_value?: number;
+  /** true bila kode ada di daftar Foreign Broker (FOREIGN_BROKER); nama baru dari is_foreign */
+  is_foreign_broker?: boolean;
 }
 
 export interface StocksSymbolBrokersFlowDataTopSellItem {
@@ -1922,7 +1986,7 @@ export interface StocksSymbolBrokersFlowDataTopSellItem {
   buy_lots?: number;
   /** Nilai beli broker ini di rentang (Rp, papan RG) */
   buy_value?: number;
-  /** true bila broker tergolong broker asing */
+  /** true bila broker tergolong Foreign Broker */
   is_foreign?: boolean;
   /** Lot beli − lot jual broker ini di rentang (1 lot = 100 lembar) */
   net_lots?: number;
@@ -1936,6 +2000,8 @@ export interface StocksSymbolBrokersFlowDataTopSellItem {
   sell_lots?: number;
   /** Nilai jual broker ini di rentang (Rp, papan RG) */
   sell_value?: number;
+  /** true bila kode ada di daftar Foreign Broker (FOREIGN_BROKER); nama baru dari is_foreign */
+  is_foreign_broker?: boolean;
 }
 
 export interface StocksSymbolBrokersInventoryDataItem {
@@ -1993,6 +2059,8 @@ export interface BrokersTopDataItemsItem {
   type?: string;
   /** Nilai transaksi (Rp) */
   value?: number;
+  /** true bila kode ada di daftar Foreign Broker (FOREIGN_BROKER); nama baru dari is_foreign */
+  is_foreign_broker?: boolean;
 }
 
 export interface BrokersCodeActivityDataItem {
@@ -2148,7 +2216,7 @@ export interface ScreenerBrokersDataResultsItem {
   bestBrokerAvgValue?: number;
   /** Hari terakhir dibanding rata-rata, broker teratas */
   bestBrokerRelativeValue?: number;
-  /** Broker teratas adalah broker asing */
+  /** Broker teratas adalah Foreign Broker */
   isBestBrokerForeign?: boolean;
   /** Total beli semua broker (Rp) */
   totalSumBuyValue?: number;
@@ -2156,6 +2224,8 @@ export interface ScreenerBrokersDataResultsItem {
   totalSumSellValue?: number;
   /** Total beli dikurangi jual (Rp) */
   totalDiffValue?: number;
+  /** Broker teratas ada di daftar Foreign Broker; nama baru dari isBestBrokerForeign */
+  isBestBrokerForeignBroker?: boolean;
 }
 
 export interface ScreenerBrokersDataResultsItemBrokersItem {
@@ -2475,7 +2545,7 @@ export interface ReferenceStocksParams {
 }
 
 export interface ReferenceBrokersParams {
-  /** Filter jenis broker: all, foreign (asing), local (lokal) */
+  /** Filter jenis broker: all, foreign (Foreign Broker), local (bukan Foreign Broker) */
   type?: "all" | "foreign" | "local";
   /** Kolom yang dikembalikan, dipisah koma. Default: semua */
   fields?: string | string[];
@@ -2602,7 +2672,7 @@ export interface MarketForeignFlowParams {
 export interface MarketForeignFlowStocksParams {
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
-  /** Filter: all, accumulation (net beli asing > 0), distribution (net jual asing, foreign_net < 0) */
+  /** Filter: all, accumulation (net beli Foreign Investor > 0), distribution (net jual Foreign Investor, foreign_net < 0) */
   side?: "all" | "accumulation" | "distribution";
   /** Arah urutan */
   order?: "asc" | "desc";
@@ -3092,7 +3162,7 @@ export interface StocksSymbolBrokersSummaryParams {
   from?: string;
   /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
   to?: string;
-  /** Sisi nasabah yang dihitung: all (semua), foreign (nasabah asing), domestic (nasabah domestik) */
+  /** Sisi nasabah yang dihitung: all (semua), foreign (Foreign Investor, tipe investor; bukan Foreign Broker), domestic (investor domestik) */
   investor?: "all" | "foreign" | "domestic";
   /** Filter kode broker dipisah koma */
   brokers?: string | string[];
@@ -3186,7 +3256,7 @@ export interface BrokersForeignParams {
 }
 
 export interface BrokersTopParams {
-  /** Jenis broker: asing (daftar `/brokers/foreign`) atau domestik */
+  /** Jenis broker: foreign = Foreign Broker (daftar `/brokers/foreign`), domestic = bukan Foreign Broker */
   type?: "all" | "foreign" | "domestic";
   /** Jumlah hari bursa terakhir yang sudah selesai */
   days?: 1 | 5 | 20;
@@ -3709,9 +3779,9 @@ export class MarketAPI {
   }
 
   /**
-   * GET /market/foreign-flow — Aliran asing seluruh pasar
+   * GET /market/foreign-flow — Aliran Foreign Investor seluruh pasar
    *
-   * Net asing = beli asing − jual asing, papan reguler + nego (`meta.board` = ALL), dengan rincian `net_regular` dan `net_nego` (sama dengan menu stalker di web). Rentang maks 100 hari.
+   * Net Foreign Investor = beli − jual Foreign Investor, papan reguler + nego (`meta.board` = ALL), dengan rincian `net_regular` dan `net_nego` (dasar Foreign Investor, tipe investor pada tiap transaksi; sama dengan mode Investor di menu Stalker web). Rentang maks 100 hari.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -3720,9 +3790,9 @@ export class MarketAPI {
   }
 
   /**
-   * GET /market/foreign-flow/stocks — Net asing per saham (semua saham)
+   * GET /market/foreign-flow/stocks — Net Foreign Investor per saham (semua saham)
    *
-   * Default papan reguler (RG). `board=ALL` menjumlah RG + NG, sehingga total semua baris sama dengan net asing harian di web.
+   * Default papan reguler (RG). `board=ALL` menjumlah RG + NG, sehingga total semua baris sama dengan net Foreign Investor harian di web.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -3736,9 +3806,9 @@ export class MarketAPI {
   }
 
   /**
-   * GET /market/flow — Market Flow: net agresi & net asing hari ini
+   * GET /market/flow — Market Flow: net agresi & net Foreign Investor hari ini
    *
-   * Agresi dari IHSG flow sesi tersimpan (null bila belum ada); net asing RG + NG.
+   * Agresi dari IHSG flow sesi tersimpan (null bila belum ada); net Foreign Investor RG + NG.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -3957,7 +4027,7 @@ export class StocksAPI {
   }
 
   /**
-   * GET /stocks/{symbol}/foreign-flow — Aliran asing satu saham
+   * GET /stocks/{symbol}/foreign-flow — Aliran Foreign Investor satu saham
    *
    * Default papan reguler (RG). `board=ALL` = RG + NG per tanggal (close dari RG).
    *
@@ -4125,7 +4195,7 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/brokers/summary — Broker summary
    *
-   * Hanya sesi yang sudah selesai (kode broker tidak dibuka saat sesi berjalan). Rentang maks 366 hari. Hanya papan reguler (RG), lihat `meta.board`.
+   * Hanya sesi yang sudah selesai (kode broker tidak dibuka saat sesi berjalan). Rentang maks 366 hari. Hanya papan reguler (RG), lihat `meta.board`. Data broker suatu sesi tersedia setelah file akhir hari masuk (sekitar 17.00–17.45 WIB). Bila rentang mencakup hari yang belum tersedia, jawaban berakhir di sesi terakhir yang tersedia: `meta.as_of` = sesi terakhir yang dihitung, `meta.fallback_latest` = true bila hari bursa yang diminta belum tersedia.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -4150,9 +4220,9 @@ export class StocksAPI {
   }
 
   /**
-   * GET /stocks/{symbol}/brokers/flow — Broker Flow: net per broker, fase, asing vs lokal
+   * GET /stocks/{symbol}/brokers/flow — Broker Flow: net per broker, fase, Foreign Broker vs broker lain
    *
-   * Hanya papan reguler (RG), lihat `meta.board`.
+   * Hanya papan reguler (RG), lihat `meta.board`. Data broker suatu sesi tersedia setelah file akhir hari masuk (sekitar 17.00–17.45 WIB). Bila rentang mencakup hari yang belum tersedia, jawaban berakhir di sesi terakhir yang tersedia: `meta.as_of` = sesi terakhir yang dihitung, `meta.fallback_latest` = true bila hari bursa yang diminta belum tersedia.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -4218,9 +4288,9 @@ export class BrokersAPI {
   constructor(private readonly t: Transport) {}
 
   /**
-   * GET /brokers/foreign — Daftar kode broker asing yang dipakai perhitungan PTB
+   * GET /brokers/foreign — Daftar kode Foreign Broker yang dipakai perhitungan PTB
    *
-   * Kode broker yang PTB hitung sebagai asing pada broker summary, net position, dan foreign flow (urut A–Z). Untuk nama dan jenis semua broker: `/reference/brokers?type=foreign`.
+   * Daftar Foreign Broker: kode sekuritas yang dikendalikan pihak asing berdasarkan kepemilikan (config FOREIGN_BROKER, urut A–Z). Dipakai untuk `is_foreign_broker`, `/brokers/flow` (`foreign_broker_net`) dan `/brokers/top?type=foreign`. Bukan dasar foreign flow: `/market/foreign-flow` dan `/stocks/{symbol}/foreign-flow` memakai tipe investor (Foreign Investor). Untuk nama dan jenis semua broker: `/reference/brokers?type=foreign`.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
