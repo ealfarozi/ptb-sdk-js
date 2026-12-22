@@ -50,7 +50,7 @@ export interface RateLimitInfo {
   reset?: number;
 }
 
-/** A decoded API response. `data` is `null` when `notModified` (HTTP 304, 0 Kredit). */
+/** A decoded API response. `data` is `null` when `notModified` (HTTP 304, billed like a full response). */
 export interface PTBResponse<T> {
   data: T | null;
   meta: Meta;
