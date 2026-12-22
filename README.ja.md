@@ -92,6 +92,8 @@ Request オプションはページごとに引き継がれます：`signal` は
 
 1 ページあたり 1 クレジットの料金が適用されますが、本日のセッションの約定データ（`trades`、`trades/summary`、`orderflow`、`big-trades`、`volume-profile`、`auction`、`flow-summary`、`pressure`）は例外です：1 hit あたり 5 クレジットで、1 hit が使う約定は最大 1,000 件です（既定は直近 1,000 件、または `from_time`/`to_time` 内の直近分）。それより古い約定は `before_seq` = `meta.live_window.next_before_seq` で取得し、1 ページあたり 5 クレジットです。同じ約定でも再度の hit は全額課金されます。このページングは `next_cursor` を使わないため、iterator は追跡しません。
 
+その他の料金：終了したセッションの trades・Order Flow・Big Trade は 1 ページ 4 クレジット、`/market/eod` は 1 ページ 10 クレジット、`/stocks/{symbol}/brokers/summary` は 1 回 3 クレジットです。304 レスポンスも通常のレスポンスと同じく課金されます。WebSocket：`trades`/`orderflow`/`bigtrades`/`bookevents` は毎秒 5 クレジット、`orderbook` は毎秒 1 クレジット、`quote`/`index`/`picks` は毎分 1 クレジット、`heatmap`/`market` は毎分 5 クレジットです。購読中はデータのない 1 分ごとにも、チャネル・銘柄ごとに最低 1 クレジットが課金されます。購読のない接続は 15 分後に切断されます（`idle_timeout`）。料金一覧とクレジットプラン：https://developers.papertobillion.com/docs/pricing
+
 `ptb.liveWindows` は本日のセッションを 1,000 件ずつ過去へさかのぼり、`before_seq` を自動で設定します。**1 ページ 5 クレジット**のため `{ maxPages }` は必須です（1 未満は 1）。`has_older` が false、`next_before_seq` が null、上限到達、または `live_window` のない応答（終了済みセッション：1 応答のみ）で停止します。
 
 ```ts
@@ -106,7 +108,7 @@ for await (const res of ptb.liveWindows("/stocks/BBCA/trades", {}, { maxPages: 3
 const a = await ptb.market.netFlow();
 const b = await ptb.market.netFlow({}, { ifNoneMatch: a.etag });
 if (b.notModified) {
-  // 304、0 クレジット、data = null
+  // 304、data = null（通常どおり課金）
 }
 ```
 

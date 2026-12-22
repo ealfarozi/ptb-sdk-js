@@ -19,7 +19,7 @@ export interface QuotaEstimateBody {
   items: BatchItemRequest[];
 }
 
-/** Body of `batch()`. Item limit depends on the plan (prepaid 10, Dev 25, Pro 50, Business 100). */
+/** Body of `batch()`. Item limit depends on the plan (Starter 10, Builder 25, Scale 50, Business and Enterprise 100). */
 export interface BatchBody {
   items: BatchItemRequest[];
   /** Reject the whole batch (HTTP 402 `max_credits_exceeded`) when the estimated cost is higher. */
@@ -4274,7 +4274,7 @@ export class RootAPI {
   /**
    * POST /batch — Banyak request dalam satu panggilan
    *
-   * Biaya = jumlah biaya tiap item; batch sendiri gratis. Item hari ini untuk data Order Flow ditagih 5 kredit per item (maks 1.000 trade). Kredit ditahan sebesar perkiraan maksimal, item gagal 0 kredit, sisa dikembalikan. Batas item: prepaid 10, Dev 25, Pro 50, Business 100. Nilai di params boleh string, angka, atau boolean; objek, array, dan null ditolak.
+   * Biaya = jumlah biaya tiap item; batch sendiri gratis. Item hari ini untuk data Order Flow ditagih 5 kredit per item (maks 1.000 trade). Kredit ditahan sebesar perkiraan maksimal, item gagal 0 kredit, sisa dikembalikan. Batas item: Starter 10, Builder 25, Scale 50, Business 100. Nilai di params boleh string, angka, atau boolean; objek, array, dan null ditolak.
    *
    * **Kredit:** Batch sendiri gratis; biaya = jumlah biaya tiap item (item gagal 0 kredit)
    */

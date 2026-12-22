@@ -29,7 +29,7 @@ export interface ClientOptions {
 }
 
 export interface RequestOptions {
-  /** Sent as `If-None-Match`; a 304 answer costs 0 Kredit and returns `notModified: true`. */
+  /** Sent as `If-None-Match`; a 304 answer is billed like a full response and returns `notModified: true`. */
   ifNoneMatch?: string;
   /**
    * Sent as `Idempotency-Key`. Generated automatically (and reused across retries of that call) when omitted.
