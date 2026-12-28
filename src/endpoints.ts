@@ -1739,7 +1739,7 @@ export interface StocksSymbolTradesDataItem {
   seller?: string;
   /** Jenis investor penjual: foreign (Foreign Investor), domestic (investor domestik), string kosong bila tidak diketahui; hanya sesi selesai */
   seller_type?: string;
-  /** Sisi agresor: buy (HAKA, pembeli menyambar offer), sell (HAKI, penjual menyambar bid), auction (transaksi di luar sesi reguler/lelang), unknown */
+  /** Sisi agresor: buy (HAKA, pembeli menyambar offer), sell (HAKI, penjual menyambar bid), auction (lelang pra-pembukaan/pra-penutupan), unknown (agresor tidak diketahui) */
   side?: string;
   /** Jam transaksi dari bursa (presisi detik), ISO 8601 WIB */
   time?: string;
@@ -1867,21 +1867,21 @@ export interface StocksSymbolBookEventsDataEventsItem {
 }
 
 export interface StocksSymbolVolumeProfileData {
-  /** High volume node: harga puncak volume lokal (rata-rata bergerak 3 harga, prominensi ≥10% puncak tertinggi) (Rp); kosong bila level < 5 */
+  /** High volume node: puncak kurva Gaussian volume (prominensi ≥10%) (Rp) */
   hvn?: Array<number>;
   /** Volume per harga transaksi, harga tertinggi dulu */
   levels?: Array<StocksSymbolVolumeProfileDataLevelsItem>;
-  /** Low volume node: harga lembah volume lokal di antara puncak (aturan sama dengan hvn) (Rp); kosong bila tidak ada */
+  /** Low volume node: lembah kurva Gaussian volume, di dalam maupun di luar value area (Rp); kosong bila tidak ada */
   lvn?: Array<unknown>;
-  /** Point of control: harga dengan lot terbanyak dalam rentang (Rp) */
+  /** Point of control: harga dengan lot terbanyak di dalam value area (Rp) */
   poc?: number;
   /** Total lot dalam rentang */
   total_lots?: number;
   /** Jumlah transaksi dalam rentang (kali) */
   trades?: number;
-  /** Value area high: batas atas value area (Rp) */
+  /** Value area high: batas atas value area pada kurva Gaussian, sama dengan Volume Profile di web dan MCP (Rp) */
   vah?: number;
-  /** Value area low: batas bawah value area (Rp) */
+  /** Value area low: batas bawah value area pada kurva Gaussian (Rp) */
   val?: number;
   /** Total nilai transaksi dalam rentang (Rp) */
   value?: number;
@@ -1901,22 +1901,22 @@ export interface StocksSymbolVolumeProfileDataLevelsItem {
 }
 
 export interface StocksSymbolAuctionData {
-  /** Ringkasan transaksi per fase lelang; fase tanpa transaksi tidak muncul */
+  /** Ringkasan transaksi per fase dan harga; fase tanpa transaksi tidak muncul */
   matches?: Array<StocksSymbolAuctionDataMatchesItem>;
 }
 
 export interface StocksSymbolAuctionDataMatchesItem {
-  /** Total lot di fase ini */
+  /** Total lot di fase dan harga ini */
   lots?: number;
-  /** Fase: pre_open (pra-pembukaan), close_auction (pra-penutupan), post (pasca-penutupan) */
+  /** Fase: pre_open (pra-pembukaan), close_auction (pra-penutupan), post (pasca-penutupan), unknown (jam reguler tanpa agresor) */
   phase?: string;
-  /** Harga transaksi terakhir di fase ini (harga hasil lelang) (Rp) */
+  /** Harga transaksi (Rp) */
   price?: number;
-  /** Jam transaksi pertama di fase ini, ISO 8601 WIB */
+  /** Jam transaksi pertama di fase dan harga ini, ISO 8601 WIB */
   time?: string;
-  /** Jumlah transaksi di fase ini (kali) */
+  /** Jumlah transaksi di fase dan harga ini (kali) */
   trades?: number;
-  /** Total nilai di fase ini (Rp) */
+  /** Total nilai di fase dan harga ini (Rp) */
   value?: number;
 }
 
