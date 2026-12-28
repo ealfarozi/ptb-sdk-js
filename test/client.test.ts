@@ -78,9 +78,9 @@ describe("PTB client", () => {
         return ok({ last: 9850 });
       },
     });
-    const r = await c.stocks.quote("BBCA", { fields: "last" });
+    const r = await c.stocks.orderbook("BBCA", { depth: 5 });
     expect(auth).toBe("Bearer ptbk_test_env");
-    expect(url).toBe("https://api.test/v1/stocks/BBCA/quote?fields=last");
+    expect(url).toBe("https://api.test/v1/stocks/BBCA/orderbook?depth=5");
     expect(r.data).toEqual({ last: 9850 });
     expect(r.billing.charged).toBe(1);
     expect(r.billing.remaining).toBe(99);

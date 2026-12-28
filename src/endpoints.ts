@@ -48,14 +48,18 @@ export interface BatchData {
 }
 
 export interface AccountData {
-  /** true bila akun tidak dipotong Kredit (superadmin atau akun yang ditandai gratis); akun gratis memakai minimal batas paket Business */
+  /** true bila akun tidak dipotong Kredit (staf dan tim internal PTB); akun gratis memakai minimal batas paket Business */
   free?: boolean;
-  /** Paket API aktif: prepaid (tanpa langganan), dev, pro, business, enterprise */
+  /** Paket API aktif: prepaid (belum ada paket), starter, builder, scale, business, enterprise; dev dan pro adalah nama paket lama */
   plan?: string;
   /** Batas pemakaian akun sesuai paket (atau batas khusus kontrak) */
   rate_limit?: AccountDataRateLimit;
   /** ID akun */
   user_id?: string;
+  /** Hanya langganan tahunan dan kontrak: akhir masa berlaku */
+  plan_ends_at?: string;
+  /** Hanya langganan tahunan dan kontrak: waktu reset kuota bulanan berikutnya */
+  plan_renews_at?: string;
 }
 
 export interface AccountDataRateLimit {
@@ -103,6 +107,8 @@ export interface AccountUsageDataItem {
   request_id?: string;
   /** Kode status HTTP respons */
   status?: number;
+  /** Hanya pada request yang ditolak: kode error, mis. no_data */
+  error_code?: string;
 }
 
 export interface QuotaEstimateData {
@@ -213,7 +219,7 @@ export interface PatchMeAlertsIdData {
 }
 
 export interface MeNotificationsData {
-  /** Notifikasi: id, title, body, read, created_at */
+  /** Notifikasi: id, type, title, body, url, createdAt, read */
   items?: Array<MeNotificationsDataItemsItem>;
   /** Jumlah belum dibaca */
   unread?: number;
@@ -578,12 +584,24 @@ export interface MarketEodDataItem {
   low?: number;
   /** Harga pembukaan (Rp) */
   open?: number;
-  /** Harga penutupan sesi sebelumnya (Rp) */
+  /** Harga penutupan sesi sebelumnya (Rp); 0 bila tidak tersimpan */
   prev?: number;
   /** Nilai transaksi di papan yang diminta (Rp) */
   value?: number;
   /** Volume transaksi di papan yang diminta (lot; 1 lot = 100 lembar) */
   volume_lots?: number;
+  /** Hanya papan RG, setelah data akhir hari sesi itu masuk: nilai beli Foreign Investor (Rp) */
+  foreign_buy?: number;
+  /** Hanya papan RG, setelah data akhir hari sesi itu masuk: nilai jual Foreign Investor (Rp) */
+  foreign_sell?: number;
+  /** foreign_buy − foreign_sell (Rp) */
+  foreign_net?: number;
+  /** Sama dengan foreign_buy */
+  foreign_investor_buy?: number;
+  /** Sama dengan foreign_sell */
+  foreign_investor_sell?: number;
+  /** Sama dengan foreign_net */
+  foreign_investor_net?: number;
 }
 
 export interface MarketMostActiveDataItem {
@@ -1129,6 +1147,8 @@ export interface IndicesCodeDataItem {
   value?: number;
   /** Volume transaksi saham anggota indeks (lot; 1 lot = 100 lembar) */
   volume_lots?: number;
+  /** Hanya interval=1m: awal menit, ISO 8601 WIB (menggantikan date) */
+  time?: string;
 }
 
 export interface IndicesActivityDataItem {
@@ -1181,6 +1201,8 @@ export interface IndicesIhsgFlowDataBarsItem {
   time?: string;
   /** Nilai transaksi yang sisi agresornya tidak bisa ditentukan (Rp) */
   unknown_value?: number;
+  /** Tekanan beli/jual berbobot indeks (−1 sampai 1, 2 desimal): jumlah bobot × delta ÷ (HAKA + HAKI) tiap saham anggota. Tidak dikirim bila bobot hari itu belum tersedia */
+  pressure?: number;
 }
 
 export interface IndicesIhsgFlowDataBigItem {
@@ -1328,7 +1350,7 @@ export interface StocksSymbolProfileData {
 export interface StocksSymbolQuoteData {
   /** Batas auto reject atas hari ini (Rp) dari base_price: Watch Call 10%, reguler ≤Rp200 35%, ≤Rp5.000 25%, >Rp5.000 20%, dibulatkan turun ke fraksi harga; null untuk kode non-saham biasa */
   ara?: number;
-  /** Batas auto reject bawah hari ini (Rp) dari base_price dengan persentase yang sama (Watch Call 10% dua arah), dibulatkan naik ke fraksi harga, minimal Rp1; null untuk kode non-saham biasa */
+  /** Batas auto reject bawah hari ini (Rp) dari base_price: reguler 7% (harga Rp1–14 turun maks Rp1), Watch Call 10%, dibulatkan naik ke fraksi harga, minimal Rp1; null untuk kode non-saham biasa */
   arb?: number;
   /** true bila harga terakhir sudah ≥ ara (menyentuh batas atas); null untuk kode non-saham biasa */
   at_ara?: boolean;
@@ -1391,12 +1413,16 @@ export interface StocksSymbolOhlcvDataItem {
   low?: number;
   /** Harga pembukaan (Rp) */
   open?: number;
-  /** Harga penutupan sebelum sesi/periode (Rp) */
+  /** Harga penutupan sebelum sesi/periode (Rp); 0 bila tidak tersimpan */
   prev?: number;
   /** Nilai transaksi (Rp). 1w/1mo: jumlah semua hari periode */
   value?: number;
   /** Volume transaksi di papan yang diminta (lot; 1 lot = 100 lembar) */
   volume_lots?: number;
+  /** Hanya 1w/1mo: hari bursa pertama periode (YYYY-MM-DD) */
+  start?: string;
+  /** Hanya 1w/1mo: jumlah hari bursa dalam periode */
+  days?: number;
 }
 
 export interface StocksSymbolCorporateActionsDataItem {
@@ -1471,6 +1497,8 @@ export interface StocksSymbolTechnicalData {
   support_resistance?: StocksSymbolTechnicalDataSupportResistance;
   /** Tren dari close vs SMA20 vs SMA50 harian: uptrend (close > SMA20 > SMA50), downtrend (close < SMA20 < SMA50), selain itu sideways; selalu sideways bila data < 50 sesi */
   trend?: string;
+  /** Hanya bila series=true: deret harian sebanyak `lookback` sesi terakhir */
+  series?: Array<StocksSymbolTechnicalDataSeriesItem>;
 }
 
 export interface StocksSymbolTechnicalDataMacd {
@@ -1497,6 +1525,19 @@ export interface StocksSymbolTechnicalDataSupportResistance {
   s2?: number;
   /** Support 3 = low − 2(high − P) (Rp) */
   s3?: number;
+}
+
+export interface StocksSymbolTechnicalDataSeriesItem {
+  /** Tanggal sesi bursa, WIB (YYYY-MM-DD) */
+  date?: string;
+  /** Harga penutupan sesi itu (Rp) */
+  close?: number;
+  /** RSI Wilder sesi itu (0–100); null bila data kurang */
+  rsi?: number;
+  /** Garis MACD sesi itu; null bila data kurang */
+  macd?: number;
+  /** Garis sinyal MACD sesi itu; null bila data kurang */
+  macd_signal?: number;
 }
 
 export interface StocksSymbolPerformanceData {
@@ -1616,15 +1657,88 @@ export interface StocksSymbolOrderflowDataItem {
   value?: number;
   /** VWAP bar: nilai ÷ volume dalam bar (Rp, desimal) */
   vwap?: number;
+  /** Hanya bila include memuat footprint: lot per level harga dalam bar */
+  footprint?: Array<StocksSymbolOrderflowDataItemFootprintItem>;
+  /** Hanya bila include memuat big: Big Trade di dalam bar */
+  big?: Array<StocksSymbolOrderflowDataItemBigItem>;
+  /** Hanya bila include memuat signals dan bar punya sinyal: pengamatan order flow, bukan rekomendasi */
+  signals?: Array<StocksSymbolOrderflowDataItemSignalsItem>;
+}
+
+export interface StocksSymbolOrderflowDataItemFootprintItem {
+  /** Level harga (Rp) */
+  price?: number;
+  /** Lot HAKA di harga ini */
+  buy_lots?: number;
+  /** Lot HAKI di harga ini */
+  sell_lots?: number;
+  /** buy_lots − sell_lots di harga ini (lot) */
+  delta?: number;
+  /** Jumlah transaksi di harga ini */
+  trades?: number;
+  /** Sisi yang dominan di harga ini: buy atau sell; string kosong bila seimbang */
+  imbalance?: string;
+  /** true bila bagian dari beberapa imbalance berurutan di sisi yang sama */
+  stacked?: boolean;
+}
+
+export interface StocksSymbolOrderflowDataItemBigItem {
+  /** Waktu transaksi pertama order itu, ISO 8601 WIB */
+  time?: string;
+  /** Harga dengan volume terbesar dalam order itu (Rp) */
+  price?: number;
+  /** Harga terendah yang tersapu (Rp) */
+  price_min?: number;
+  /** Harga tertinggi yang tersapu (Rp) */
+  price_max?: number;
+  /** Harga rata-rata tertimbang volume order itu (Rp) */
+  vwap?: number;
+  /** Total lot order itu */
+  lots?: number;
+  /** Nilai order itu (Rp) */
+  value?: number;
+  /** Jumlah transaksi yang membentuk order itu */
+  fills?: number;
+  /** buy (HAKA) atau sell (HAKI) */
+  side?: string;
+  /** Kode broker agresor; hanya sesi selesai */
+  broker?: string;
+}
+
+export interface StocksSymbolOrderflowDataItemSignalsItem {
+  /** Jenis: STACKED_IMBALANCE, POSSIBLE_ABSORPTION, atau DELTA_DIVERGENCE */
+  type?: string;
+  /** Sisi sinyal */
+  side?: string;
+  /** Nama sinyal yang mudah dibaca */
+  label?: string;
+  /** Harga awal area sinyal (Rp); tidak dikirim bila tidak ada */
+  p?: number;
+  /** Harga akhir area sinyal (Rp); tidak dikirim bila tidak ada */
+  p2?: number;
+  /** Skor keyakinan (0–100); tidak dikirim bila tidak ada */
+  conf?: number;
+  /** Rincian skor per komponen; tidak dikirim bila tidak ada */
+  parts?: Record<string, unknown>;
+  /** Catatan singkat; tidak dikirim bila kosong */
+  note?: string;
 }
 
 export interface StocksSymbolTradesDataItem {
+  /** Kode broker pembeli; hanya sesi selesai (tidak dikirim untuk sesi hari ini) */
+  buyer?: string;
+  /** Jenis investor pembeli: foreign (Foreign Investor), domestic (investor domestik), string kosong bila tidak diketahui; hanya sesi selesai */
+  buyer_type?: string;
   /** Volume transaksi (lot) */
   lots?: number;
   /** Harga (Rp) */
   price?: number;
   /** Nomor urut transaksi dalam sesi (1 = transaksi pertama), tetap sama walau difilter */
   seq?: number;
+  /** Kode broker penjual; hanya sesi selesai (tidak dikirim untuk sesi hari ini) */
+  seller?: string;
+  /** Jenis investor penjual: foreign (Foreign Investor), domestic (investor domestik), string kosong bila tidak diketahui; hanya sesi selesai */
+  seller_type?: string;
   /** Sisi agresor: buy (HAKA, pembeli menyambar offer), sell (HAKI, penjual menyambar bid), auction (transaksi di luar sesi reguler/lelang), unknown */
   side?: string;
   /** Jam transaksi dari bursa (presisi detik), ISO 8601 WIB */
@@ -2441,9 +2555,9 @@ export interface AccountBalanceParams {
 }
 
 export interface AccountUsageParams {
-  /** Awal rentang (YYYY-MM-DD, inklusif) */
+  /** Awal rentang (YYYY-MM-DD, inklusif). Riwayat disimpan 90 hari */
   from?: string;
-  /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
+  /** Akhir rentang (YYYY-MM-DD, inklusif). Default: hari ini */
   to?: string;
   /** Filter satu API key */
   key_id?: string;
@@ -2455,16 +2569,14 @@ export interface AccountUsageParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
+  /** Arah urutan */
+  order?: "asc" | "desc";
 }
 
 export interface QuotaEstimateParams {
 }
 
 export interface MeWatchlistParams {
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface PostMeWatchlistParams {
@@ -2475,8 +2587,6 @@ export interface MeAlertsParams {
   scope?: "autopilot" | "all";
   /** Filter kode saham */
   symbol?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface PostMeAlertsParams {
@@ -2493,8 +2603,6 @@ export interface MeNotificationsParams {
   limit?: number;
   /** Hanya yang belum dibaca */
   unreadOnly?: boolean;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface MeNotificationsReadParams {
@@ -2507,8 +2615,6 @@ export interface MeEpisodesIdRevealParams {
 }
 
 export interface MeJournalPathParams {
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface PostMeJournalPathParams {
@@ -2540,25 +2646,17 @@ export interface ReferenceStocksParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface ReferenceBrokersParams {
   /** Filter jenis broker: all, foreign (Foreign Broker), local (bukan Foreign Broker) */
   type?: "all" | "foreign" | "local";
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface ReferenceIndicesParams {
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface ReferenceSectorsParams {
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface ReferenceExtremeResultsParams {
@@ -2566,8 +2664,6 @@ export interface ReferenceExtremeResultsParams {
   year?: number;
   /** Bulan 1-12; default bulan ini */
   month?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface ReferenceCalendarParams {
@@ -2575,8 +2671,10 @@ export interface ReferenceCalendarParams {
   from?: string;
   /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
   to?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
+  /** Baris per halaman */
+  limit?: number;
+  /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
+  cursor?: string;
 }
 
 export interface MarketEodParams {
@@ -2586,8 +2684,6 @@ export interface MarketEodParams {
   board?: "RG" | "NG" | "TN";
   /** Daftar kode saham dipisah koma */
   symbols?: string | string[];
-  /** Filter sektor (lihat /reference/sectors) */
-  sector?: string;
   /** Kolom urutan: code, value, volume (volume_lots), freq, change_pct; arah lewat `order` */
   sort?: "code" | "value" | "volume" | "freq" | "change_pct";
   /** Arah urutan */
@@ -2607,8 +2703,6 @@ export interface MarketMostActiveParams {
   date?: string;
   /** Jumlah baris */
   limit?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface MarketMoversParams {
@@ -2620,12 +2714,10 @@ export interface MarketMoversParams {
   min_value?: number;
   /** Baris per sisi */
   limit?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface MarketBubblesParams {
-  /** Sesi selesai (YYYY-MM-DD, hanya window=1D). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis) */
+  /** Sesi selesai (YYYY-MM-DD, hanya window=1D). Kosong = live hari ini. Data disiapkan otomatis di luar jam bursa; tanggal yang belum siap dijawab 503 preparing (gratis; ikuti Retry-After). Tanggal sebelum data pertama atau tanpa sesi bursa dijawab 404 no_data */
   date?: string;
   /** Jendela waktu: 1s–30m dan 1H = transaksi dalam N detik/menit terakhir; 1D = sesi hari ini (vs prev); 5D/20D = N sesi terakhir termasuk hari ini (vs close N sesi lalu). Sesi selesai (`date`) hanya 1D */
   window?: "1s" | "5s" | "10s" | "30s" | "1m" | "3m" | "5m" | "15m" | "30m" | "1H" | "1D" | "5D" | "20D";
@@ -2639,12 +2731,10 @@ export interface MarketBubblesParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface MarketNetFlowParams {
-  /** Sesi selesai (YYYY-MM-DD). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis) */
+  /** Sesi selesai (YYYY-MM-DD). Kosong = live hari ini. Data disiapkan otomatis di luar jam bursa; tanggal yang belum siap dijawab 503 preparing (gratis; ikuti Retry-After). Tanggal sebelum data pertama atau tanpa sesi bursa dijawab 404 no_data */
   date?: string;
   /** Daftar kode saham dipisah koma */
   symbols?: string | string[];
@@ -2656,8 +2746,6 @@ export interface MarketNetFlowParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface MarketForeignFlowParams {
@@ -2665,8 +2753,10 @@ export interface MarketForeignFlowParams {
   from?: string;
   /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
   to?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
+  /** Baris per halaman */
+  limit?: number;
+  /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
+  cursor?: string;
 }
 
 export interface MarketForeignFlowStocksParams {
@@ -2682,15 +2772,11 @@ export interface MarketForeignFlowStocksParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface MarketFlowParams {
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface MarketActionParams {
@@ -2698,8 +2784,6 @@ export interface MarketActionParams {
   date?: string;
   /** Lebar bar: 1m, 5m, atau 15m */
   interval?: "1m" | "5m" | "15m";
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface MarketPremarketAuctionParams {
@@ -2711,8 +2795,6 @@ export interface MarketPremarketAuctionParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface MarketScriplessParams {
@@ -2736,8 +2818,6 @@ export interface MarketScriplessParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface MarketScriplessTopParams {
@@ -2747,15 +2827,11 @@ export interface MarketScriplessTopParams {
   period?: "1D" | "7D" | "30D" | "3M" | "6M" | "YTD";
   /** Jumlah baris peringkat (1–100) */
   limit?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface IndicesParams {
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
   date?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface IndicesCodeParams {
@@ -2771,8 +2847,6 @@ export interface IndicesCodeParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface IndicesActivityParams {
@@ -2782,8 +2856,6 @@ export interface IndicesActivityParams {
   date?: string;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface IndicesIhsgFlowParams {
@@ -2795,8 +2867,6 @@ export interface IndicesIhsgFlowParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface IndicesIhsgContributorsParams {
@@ -2810,8 +2880,6 @@ export interface IndicesIhsgContributorsParams {
   order?: "asc" | "desc";
   /** Jumlah baris maksimal (1–1000) */
   limit?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface IndicesIhsgSectorsParams {
@@ -2821,8 +2889,6 @@ export interface IndicesIhsgSectorsParams {
   sort?: "points" | "change_pct" | "weight" | "turnover" | "pressure";
   /** Arah urutan */
   order?: "asc" | "desc";
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface IndicesIhsgSectorsRotationParams {
@@ -2830,8 +2896,6 @@ export interface IndicesIhsgSectorsRotationParams {
   date?: string;
   /** Hanya sektor dengan turnover HAKA+HAKI lebih besar dari nilai ini (Rp) */
   min_turnover?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface IndicesIhsgClustersParams {
@@ -2839,13 +2903,9 @@ export interface IndicesIhsgClustersParams {
   date?: string;
   /** Saham per sektor */
   per_sector?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface IndicesPtbParams {
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface IndicesPtbHistoryParams {
@@ -2859,18 +2919,12 @@ export interface IndicesPtbHistoryParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolProfileParams {
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolQuoteParams {
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolOhlcvParams {
@@ -2886,8 +2940,6 @@ export interface StocksSymbolOhlcvParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolCorporateActionsParams {
@@ -2899,8 +2951,6 @@ export interface StocksSymbolCorporateActionsParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolForeignFlowParams {
@@ -2908,16 +2958,12 @@ export interface StocksSymbolForeignFlowParams {
   from?: string;
   /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
   to?: string;
-  /** Periode relatif; diabaikan bila from/to diisi */
-  period?: "1d" | "5d" | "1m" | "3m" | "6m" | "ytd" | "1y";
   /** Papan: RG (reguler, default), NG (negosiasi), ALL = RG + NG (sama dengan net harian di web) */
   board?: "RG" | "NG" | "ALL";
   /** Baris per halaman */
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolScriplessParams {
@@ -2929,8 +2975,16 @@ export interface StocksSymbolScriplessParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
+  /** Jenis event */
+  event_type?: string;
+  /** Lot minimal */
+  min_lots?: number;
+  /** % saham beredar minimal */
+  min_pct_outstanding?: number;
+  /** Kolom urutan; arah lewat `order` */
+  sort?: "date" | "lot" | "pct_outstanding" | "value";
+  /** Arah urutan */
+  order?: "asc" | "desc";
 }
 
 export interface StocksSymbolTechnicalParams {
@@ -2948,8 +3002,6 @@ export interface StocksSymbolTechnicalParams {
   series?: boolean;
   /** Jumlah sesi terakhir di deret (10–250) */
   lookback?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolPerformanceParams {
@@ -2957,8 +3009,6 @@ export interface StocksSymbolPerformanceParams {
   date?: string;
   /** Dipisah koma dari 1d, 1w, 1m, 3m, 6m, ytd, 1y (1, 5, 22, 66, 132, 250 sesi) */
   periods?: string | string[];
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface CompareParams {
@@ -2966,8 +3016,6 @@ export interface CompareParams {
   symbols: string | string[];
   /** Jendela data (sesi bursa): 22, 66, atau 132; nilai lain ditolak */
   days?: 22 | 66 | 132;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolOrderbookParams {
@@ -2975,8 +3023,6 @@ export interface StocksSymbolOrderbookParams {
   depth?: number;
   /** Tanggal sesi WIB (YYYY-MM-DD). Default: hari ini. Untuk sesi selesai: book terakhir hari itu */
   date?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolOrderflowParams {
@@ -2996,8 +3042,6 @@ export interface StocksSymbolOrderflowParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolTradesParams {
@@ -3042,8 +3086,6 @@ export interface StocksSymbolTradesSummaryParams {
   from_time?: string;
   /** Jam akhir dalam sesi, WIB (HH:MM[:SS]) */
   to_time?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolFlowSummaryParams {
@@ -3051,8 +3093,6 @@ export interface StocksSymbolFlowSummaryParams {
   date?: string;
   /** Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir */
   before_seq?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolPressureParams {
@@ -3066,8 +3106,6 @@ export interface StocksSymbolPressureParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolBigTradesParams {
@@ -3089,8 +3127,6 @@ export interface StocksSymbolBigTradesParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolBookEventsParams {
@@ -3104,8 +3140,6 @@ export interface StocksSymbolBookEventsParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolVolumeProfileParams {
@@ -3119,12 +3153,6 @@ export interface StocksSymbolVolumeProfileParams {
   from_time?: string;
   /** Jam akhir dalam sesi, WIB (HH:MM[:SS]) */
   to_time?: string;
-  /** Baris per halaman */
-  limit?: number;
-  /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
-  cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolAuctionParams {
@@ -3132,8 +3160,6 @@ export interface StocksSymbolAuctionParams {
   date?: string;
   /** Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir */
   before_seq?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolHeatmapParams {
@@ -3151,8 +3177,6 @@ export interface StocksSymbolHeatmapParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolBrokersSummaryParams {
@@ -3172,8 +3196,6 @@ export interface StocksSymbolBrokersSummaryParams {
   top?: number;
   /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
   board?: "RG";
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolBrokersNetPositionParams {
@@ -3193,13 +3215,9 @@ export interface StocksSymbolBrokersNetPositionParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolBrokersFlowParams {
-  /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
-  date?: string;
   /** Periode relatif; diabaikan bila from/to diisi */
   period?: "1d" | "5d" | "1m" | "3m" | "6m" | "ytd" | "1y";
   /** Awal rentang (YYYY-MM-DD, inklusif) */
@@ -3210,8 +3228,6 @@ export interface StocksSymbolBrokersFlowParams {
   top?: number;
   /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
   board?: "RG";
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolBrokersInventoryParams {
@@ -3233,26 +3249,24 @@ export interface StocksSymbolBrokersInventoryParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface StocksSymbolBrokersQuadrantParams {
   /** Periode relatif rentang data; from/to bila diisi menggantikannya */
-  period?: "1d" | "5d" | "1m" | "3m" | "6m";
+  period?: "1d" | "5d" | "1m" | "3m" | "6m" | "ytd" | "1y";
   /** Filter kelompok broker: all, shark (broker besar/bandar), retail (broker ritel) */
   who?: "all" | "shark" | "retail";
   /** Jumlah broker maksimal, urut |net_value| terbesar */
   top?: number;
   /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
   board?: "RG";
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
+  /** Awal rentang (YYYY-MM-DD, inklusif) */
+  from?: string;
+  /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
+  to?: string;
 }
 
 export interface BrokersForeignParams {
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface BrokersTopParams {
@@ -3264,8 +3278,6 @@ export interface BrokersTopParams {
   limit?: number;
   /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
   board?: "RG";
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface BrokersCodeActivityParams {
@@ -3285,8 +3297,6 @@ export interface BrokersCodeActivityParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface BrokersCodeStalkerParams {
@@ -3304,19 +3314,19 @@ export interface BrokersCodeStalkerParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface BrokersCodeQuadrantParams {
   /** Periode relatif rentang data; from/to bila diisi menggantikannya */
-  period?: "1d" | "5d" | "1m" | "3m" | "6m";
+  period?: "1d" | "5d" | "1m" | "3m" | "6m" | "ytd" | "1y";
   /** Jumlah saham maksimal, urut |net_value| terbesar */
   top?: number;
   /** Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar */
   board?: "RG";
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
+  /** Awal rentang (YYYY-MM-DD, inklusif) */
+  from?: string;
+  /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
+  to?: string;
 }
 
 export interface ScreenerBrokersParams {
@@ -3338,8 +3348,6 @@ export interface ScreenerBrokersParams {
   page?: number;
   /** Baris per halaman */
   limit?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface RadarMarketParams {
@@ -3355,8 +3363,6 @@ export interface RadarMarketParams {
   min_change_pct?: number;
   /** Jumlah baris maksimal */
   limit?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface RadarAnomalyParams {
@@ -3372,8 +3378,6 @@ export interface RadarAnomalyParams {
   min_turnover?: number;
   /** Jumlah baris maksimal */
   limit?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface RankingsTradeFlowParams {
@@ -3387,24 +3391,18 @@ export interface RankingsTradeFlowParams {
   min_turnover?: number;
   /** Jumlah baris maksimal */
   limit?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface RadarTechnicalParams {
   /** Maks 50, dipisah koma */
   symbols: string | string[];
-  /** Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini */
+  /** Sesi yang dibaca, WIB (YYYY-MM-DD); indikator dihitung dari harga sampai tanggal itu. Default: sesi terakhir */
   date?: string;
   /** Periode RSI dalam hari (2–100) */
   rsi_period?: number;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface PicksTodayParams {
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface PicksHistoryParams {
@@ -3418,13 +3416,13 @@ export interface PicksHistoryParams {
   limit?: number;
   /** Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama */
   cursor?: string;
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
 }
 
 export interface PicksStatsParams {
-  /** Kolom yang dikembalikan, dipisah koma. Default: semua */
-  fields?: string | string[];
+  /** Awal rentang (YYYY-MM-DD, inklusif) */
+  from?: string;
+  /** Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir */
+  to?: string;
 }
 
 export interface BatchParams {
@@ -3474,7 +3472,7 @@ export class QuotaAPI {
   /**
    * POST /quota/estimate — Perkiraan biaya sebelum menarik data. Gratis, tetap tercatat di /account/usage dan Console > Pemakaian dengan kredit 0
    *
-   * Nilai di params boleh string, angka, atau boolean (mis. "limit": 1000 sama dengan "limit": "1000"); objek, array, dan null ditolak.
+   * Nilai di params boleh string, angka, atau boolean (mis. "limit": 1000 sama dengan "limit": "1000"); objek, array, dan null ditolak. Setiap item dihitung untuk satu request, yaitu satu halaman: bila datanya lebih dari satu halaman, kalikan dengan jumlah halamannya.
    *
    * **Kredit:** 0 kredit (tetap kena rate limit)
    */
@@ -3719,6 +3717,11 @@ export class ReferenceAPI {
    */
   calendar(params: ReferenceCalendarParams = {}, options: RequestOptions = {}): Promise<PTBResponse<Array<ReferenceCalendarDataItem>>> {
     return this.t.request<Array<ReferenceCalendarDataItem>>("GET", `/reference/calendar`, params as unknown as Record<string, unknown>, undefined, options);
+  }
+
+  /** Iterate every row of `calendar` across all pages (1 Kredit per page). */
+  calendarIter(params: Omit<ReferenceCalendarParams, "cursor"> = {}, options: RequestOptions = {}): AsyncGenerator<ReferenceCalendarDataItem> {
+    return this.t.paginate<ReferenceCalendarDataItem>(`/reference/calendar`, params as unknown as Record<string, unknown>, options);
   }
 }
 
@@ -4095,7 +4098,7 @@ export class StocksAPI {
   /**
    * GET /stocks/{symbol}/trades — Done trade
    *
-   * Selama sesi berjalan, kode broker disembunyikan.
+   * Sesi selesai: setiap trade memuat kode broker dan jenis investor pembeli serta penjual. Keempat field itu tidak dikirim untuk sesi hari ini.
    *
    * **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 4 kredit per halaman (maks 1.000 baris)
    */
