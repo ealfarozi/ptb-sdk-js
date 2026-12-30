@@ -270,6 +270,8 @@ export interface MeEpisodesData {
   choices?: Array<string>;
   /** Catatan */
   note?: string;
+  /** Hanya mode red_flag: arti tiap pilihan jawaban */
+  choiceHelp?: Record<string, unknown>;
 }
 
 export interface MeEpisodesDataBarsItem {
@@ -293,6 +295,10 @@ export interface MeEpisodesDataBarsItem {
   foreignNet?: number;
   /** Net Foreign Investor hari itu (Rp); nama baru dari foreignNet */
   foreignInvestorNet?: number;
+  /** Hanya mode blind (menggantikan value): nilai transaksi dibanding rata-rata bar yang ditampilkan */
+  valueRel?: number;
+  /** Hanya mode blind (menggantikan foreignNet): net Foreign Investor dibanding nilai transaksi (%) */
+  foreignNetPct?: number;
 }
 
 export interface MeEpisodesIdRevealData {
@@ -314,6 +320,8 @@ export interface MeEpisodesIdRevealData {
   result?: MeEpisodesIdRevealDataResult;
   /** Bar setelah cutoff */
   future?: Array<MeEpisodesIdRevealDataFutureItem>;
+  /** Hanya mode blind: bar asli sebelum disamarkan */
+  pastActual?: Array<MeEpisodesIdRevealDataPastActualItem>;
 }
 
 export interface MeEpisodesIdRevealDataResult {
@@ -331,6 +339,8 @@ export interface MeEpisodesIdRevealDataResult {
   process?: MeEpisodesIdRevealDataResultProcess;
   /** Kesimpulan singkat */
   verdict?: string;
+  /** Hanya mode red_flag: semua red flag yang benar */
+  correctFlags?: Array<string>;
 }
 
 export interface MeEpisodesIdRevealDataResultProcess {
@@ -360,6 +370,29 @@ export interface MeEpisodesIdRevealDataResultProcessEvidence {
 }
 
 export interface MeEpisodesIdRevealDataFutureItem {
+  /** Tanggal sesi bursa, WIB (YYYY-MM-DD) */
+  date?: string;
+  /** Harga pembukaan (Rp) */
+  open?: number;
+  /** Harga tertinggi (Rp) */
+  high?: number;
+  /** Harga terendah (Rp) */
+  low?: number;
+  /** Harga penutupan; saat sesi berjalan = harga terakhir (Rp) */
+  close?: number;
+  /** Volume transaksi (lembar) */
+  volume?: number;
+  /** Nilai transaksi (Rp) */
+  value?: number;
+  /** Frekuensi transaksi hari itu */
+  frequency?: number;
+  /** Net Foreign Investor hari itu (Rp) */
+  foreignNet?: number;
+  /** Net Foreign Investor hari itu (Rp); nama baru dari foreignNet */
+  foreignInvestorNet?: number;
+}
+
+export interface MeEpisodesIdRevealDataPastActualItem {
   /** Tanggal sesi bursa, WIB (YYYY-MM-DD) */
   date?: string;
   /** Harga pembukaan (Rp) */
@@ -739,6 +772,14 @@ export interface MarketNetFlowData {
   phase?: string;
   /** Satu baris per saham papan reguler yang bertransaksi hari itu */
   rows?: Array<MarketNetFlowDataRowsItem>;
+  /** Jumlah sesi yang dijumlah; hanya dengan from/to */
+  sessions?: number;
+  /** Sesi pertama yang dijumlah (YYYY-MM-DD); hanya dengan from/to */
+  first_session?: string;
+  /** Sesi terakhir yang dijumlah (YYYY-MM-DD); hanya dengan from/to */
+  last_session?: string;
+  /** Sesi selesai dalam rentang yang datanya belum siap sehingga belum ikut dijumlah (YYYY-MM-DD); kosong bila lengkap. Hanya dengan from/to */
+  missing_sessions?: Array<string>;
 }
 
 export interface MarketNetFlowDataRowsItem {
@@ -764,6 +805,8 @@ export interface MarketNetFlowDataRowsItem {
   sell_value?: number;
   /** Kode saham BEI (4 huruf) */
   symbol?: string;
+  /** Jumlah sesi dalam rentang saat saham ini bertransaksi; hanya dengan from/to */
+  sessions_traded?: number;
 }
 
 export interface MarketForeignFlowData {
@@ -2736,6 +2779,10 @@ export interface MarketBubblesParams {
 export interface MarketNetFlowParams {
   /** Sesi selesai (YYYY-MM-DD). Kosong = live hari ini. Data disiapkan otomatis di luar jam bursa; tanggal yang belum siap dijawab 503 preparing (gratis; ikuti Retry-After). Tanggal sebelum data pertama atau tanpa sesi bursa dijawab 404 no_data */
   date?: string;
+  /** Awal rentang akumulasi (YYYY-MM-DD, inklusif). HAKA, HAKI, lelang, dan jumlah Big Trade semua sesi dalam rentang dijumlah per saham. Tidak bisa digabung dengan `date`. Default bila hanya `to` diisi: 30 hari sebelum `to` */
+  from?: string;
+  /** Akhir rentang akumulasi (YYYY-MM-DD, inklusif); hari ini ikut memakai data live. Default bila hanya `from` diisi: hari ini. Rentang maks 370 hari */
+  to?: string;
   /** Daftar kode saham dipisah koma */
   symbols?: string | string[];
   /** Kolom urutan: net_value, buy_value, sell_value, big_buy, big_sell, change_pct, symbol; arah lewat `order` */
@@ -3576,7 +3623,7 @@ export class MeAPI {
   /**
    * POST /me/episodes — Ambil soal kuis chart (episode)
    *
-   * Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain. Mode: chart_cut, breakout, red_flag, blind.
+   * Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain. Isi: `mode` (chart_cut, breakout, red_flag, blind), `difficulty` (easy 60 bar, medium 40 bar, hard 20 bar; red_flag minimal 25 bar), dan `symbol` (opsional; kosong = dipilih acak). Maksimal 60 soal per 24 jam. Rentang yang memuat stock split atau aksi korporasi pengubah harga dilewati.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -3587,7 +3634,7 @@ export class MeAPI {
   /**
    * POST /me/episodes/{id}/reveal — Jawab kuis chart dan lihat hasilnya
    *
-   * Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain.
+   * Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain. Isi: `choice` (salah satu dari `choices` pada soal) dan `reason` (opsional, dipakai menilai proses). Satu soal hanya bisa dijawab sekali; panggilan berikutnya mengembalikan jawaban pertama.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
@@ -3774,6 +3821,8 @@ export class MarketAPI {
 
   /**
    * GET /market/net-flow — HAKA/HAKI & Big Trade p99 seluruh saham
+   *
+   * Tanpa tanggal = live hari ini; `date` = satu sesi selesai; `from`/`to` = akumulasi beberapa sesi per saham, tetap 1 Kredit per hit. Untuk rentang: `change_pct` dihitung dari close sebelum sesi pertama sampai harga terakhir, `big_buy`/`big_sell` dijumlah dari tiap sesi dengan p99 sesinya (jadi `big_trade_min_value` tidak dikirim), dan sesi yang datanya belum siap disebut di `missing_sessions`.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */

@@ -59,6 +59,15 @@ describe("PTB client", () => {
     vi.useRealTimers();
   });
 
+  it("netFlow sends from and to for a range", async () => {
+    const { c } = client((url) => {
+      expect(Object.fromEntries(url.searchParams)).toEqual({ from: "2026-12-01", to: "2026-12-29" });
+      return ok({ sessions: 19, missing_sessions: [], rows: [] });
+    });
+    const r = await c.market.netFlow({ from: "2026-12-01", to: "2026-12-29" });
+    expect(r.data?.sessions).toBe(19);
+  });
+
   it("needs a key", () => {
     const old = process.env.PTB_API_KEY;
     process.env.PTB_API_KEY = "";
