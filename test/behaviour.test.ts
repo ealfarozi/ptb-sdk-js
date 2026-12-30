@@ -141,9 +141,9 @@ describe("request options", () => {
       url = u;
       return json({ data: [] });
     });
-    await c.compare({ symbols: ["BBCA", "BBRI", "TLKM"], fields: ["last", "change_pct"] });
+    await c.compare({ symbols: ["BBCA", "BBRI", "TLKM"], days: 22 });
     expect(url?.searchParams.get("symbols")).toBe("BBCA,BBRI,TLKM");
-    expect(url?.searchParams.get("fields")).toBe("last,change_pct");
+    expect(url?.searchParams.get("days")).toBe("22");
   });
 
   it("times out each attempt and throws PTBConnectionError", async () => {
