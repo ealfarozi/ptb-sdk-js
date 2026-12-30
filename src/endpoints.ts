@@ -1348,9 +1348,9 @@ export interface StocksSymbolProfileData {
 }
 
 export interface StocksSymbolQuoteData {
-  /** Batas auto reject atas hari ini (Rp) dari base_price: Watch Call 10%, reguler ≤Rp200 35%, ≤Rp5.000 25%, >Rp5.000 20%, dibulatkan turun ke fraksi harga; null untuk kode non-saham biasa */
+  /** Batas auto reject atas hari ini (Rp) dari base_price: Watch Call dan Akselerasi 10% (harga Rp1–10 naik maks Rp1), reguler ≤Rp200 35%, ≤Rp5.000 25%, >Rp5.000 20%, dibulatkan turun ke fraksi harga; null untuk kode non-saham biasa */
   ara?: number;
-  /** Batas auto reject bawah hari ini (Rp) dari base_price: reguler 7% (harga Rp1–14 turun maks Rp1), Watch Call 10%, dibulatkan naik ke fraksi harga, minimal Rp1; null untuk kode non-saham biasa */
+  /** Batas auto reject bawah hari ini (Rp) dari base_price: reguler 7% (harga Rp1–14 turun maks Rp1), Watch Call dan Akselerasi 10% (harga Rp1–10 turun maks Rp1), dibulatkan naik ke fraksi harga, minimal Rp1; null untuk kode non-saham biasa */
   arb?: number;
   /** true bila harga terakhir sudah ≥ ara (menyentuh batas atas); null untuk kode non-saham biasa */
   at_ara?: boolean;
@@ -1358,7 +1358,7 @@ export interface StocksSymbolQuoteData {
   at_arb?: boolean;
   /** Harga dasar hari ini dari data referensi bursa, fallback ke prev (Rp); null untuk kode non-saham biasa (waran/right) */
   base_price?: number;
-  /** Papan untuk batas auto reject: regular atau watch_call (Papan Pemantauan Khusus); null untuk kode non-saham biasa */
+  /** Papan untuk batas auto reject: regular, watch_call (Papan Pemantauan Khusus), atau acceleration (Papan Akselerasi); null untuk kode non-saham biasa */
   board_type?: string;
   /** Selisih harga terhadap prev (Rp) */
   change?: number;
@@ -3620,7 +3620,7 @@ export class MeAPI {
   /**
    * PUT /me/journal/{path} — Ubah entri Jurnal (kirim version terakhir)
    *
-   * Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain.
+   * Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain. Field yang tidak dikirim tetap seperti semula. Harga, fee, dan jumlah uang boleh angka atau teks.
    *
    * **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
    */
